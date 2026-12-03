@@ -116,7 +116,9 @@ const DICT = {
 
 // Looks a string up in the current language (for messages built in JS, not in the HTML).
 function tr(key){ const d = DICT[getLang()] || DICT.ar; return d[key] !== undefined ? d[key] : key; }
-function getLang(){ return localStorage.getItem('lang') || 'ar'; }
+// First visit (nothing saved yet): English + dark. Any saved language / theme choice is always kept.
+try { if(!localStorage.getItem('lang') && !localStorage.getItem('theme')){ localStorage.setItem('lang', 'en'); localStorage.setItem('theme', 'dark'); } } catch(e){}
+function getLang(){ return localStorage.getItem('lang') || 'en'; }
 function setLang(l){ localStorage.setItem('lang', l); applyLang(); }
 function applyLang(){
   const l = getLang();
