@@ -1,0 +1,92 @@
+/* ElectroRed AI — chat polish (Phase 1, round 2). Pure presentation: overrides styles.css / chat.html inline CSS, no logic. */
+.chat-scroll{scroll-behavior:smooth}
+.chat-inner{max-width:800px; gap:22px}
+@keyframes erIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.chat-inner > .bubble, .chat-inner > .msg-actions{animation:erIn .22s ease-out both}
+/* ---- messages ---- */
+.chat-app .bubble{font-size:15.5px; line-height:1.72; letter-spacing:.005em}
+.chat-app .bubble.user{max-width:min(78%,620px); padding:11px 16px; border-radius:18px 18px 6px 18px; box-shadow:0 8px 20px -14px var(--blue-solid)}
+html[dir="rtl"] .chat-app .bubble.user{border-radius:18px 18px 18px 6px}
+.chat-app .bubble.bot{position:relative; max-width:100%; width:100%; background:transparent; border:0; box-shadow:none; padding:2px 0 2px 46px; border-radius:0}
+html[dir="rtl"] .chat-app .bubble.bot{padding:2px 46px 2px 0}
+.chat-app .bubble.bot::before{content:""; position:absolute; top:2px; inset-inline-start:0; width:34px; height:34px; border-radius:10px; border:1px solid var(--line-strong); background:var(--surface) url(brand/logo-mark.svg) center/22px no-repeat}
+:root[data-theme="light"] .chat-app .bubble.bot::before{background-image:url(brand/logo-mark-light.svg)}
+.chat-app .bubble.bot.error{padding:12px 14px 12px 56px; border:1px solid color-mix(in srgb,var(--danger) 55%,var(--line)); border-inline-start:3px solid var(--danger); border-radius:12px; background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
+html[dir="rtl"] .chat-app .bubble.bot.error{padding:12px 56px 12px 14px}
+.chat-app .bubble.bot.error::before{top:10px; inset-inline-start:12px; border-color:var(--danger); background-color:color-mix(in srgb,var(--danger) 12%,var(--surface))}
+.bubble.bot :is(h1,h2,h3,h4){margin:18px 0 8px; line-height:1.3; letter-spacing:-.01em}
+.bubble.bot h1{font-size:20px} .bubble.bot h2{font-size:18px} .bubble.bot h3{font-size:16.5px}
+.bubble.bot :is(h1,h2,h3):first-child{margin-top:0}
+.bubble.bot p{margin:0 0 12px} .bubble.bot li{margin-bottom:5px} .bubble.bot li::marker{color:var(--cyan)}
+.bubble.bot a{color:var(--cyan); text-underline-offset:3px}
+.bubble.bot strong{color:var(--ink); font-weight:650}
+.bubble.bot blockquote{margin:0 0 12px; padding:8px 14px; border-inline-start:3px solid var(--blue); background:color-mix(in srgb,var(--blue) 7%,transparent); border-radius:0 10px 10px 0; color:var(--ink-soft)}
+html[dir="rtl"] .bubble.bot blockquote{border-radius:10px 0 0 10px}
+.bubble.bot :not(pre) > code{font-size:.88em; border:1px solid color-mix(in srgb,var(--blue) 25%,transparent)}
+/* equations: breathing room and a calm frame for display math */
+.bubble.bot .katex-display{margin:14px 0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--bg-2) 70%,transparent); text-align:center}
+.bubble.bot .katex{font-size:1.08em}
+/* code blocks: header bar with language label + actions */
+.bubble.bot pre{margin:4px 0 14px; padding:42px 16px 14px; border-radius:12px; border:1px solid var(--line-strong); background:#060E1A; font-size:13.5px; line-height:1.6; box-shadow:0 10px 24px -18px #000}
+.bubble.bot pre::before{content:""; position:absolute; inset:0 0 auto 0; height:34px; border-radius:11px 11px 0 0; background:color-mix(in srgb,#fff 5%,#060E1A); border-bottom:1px solid var(--line)}
+.bubble.bot pre .code-tools{top:4px; inset-inline-end:8px; z-index:1}
+.bubble.bot pre .code-tools span{color:#9BAFC5; font-size:11.5px}
+.bubble.bot pre .code-tools button{display:inline-flex; align-items:center; gap:5px; color:#D6E0EE; padding:4px 9px; border-radius:7px; font:500 12px Inter,system-ui,sans-serif}
+.bubble.bot pre .code-tools button:hover{background:rgba(255,255,255,.12)}
+.bubble.bot pre .code-tools button:focus-visible,.icon-round:focus-visible,.ex-chip:focus-visible,.chat-item:focus-visible,.icon-btn:focus-visible,.send:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.bubble.bot pre code{display:block; overflow-x:auto}
+/* tables */
+.bubble.bot table{border:1px solid var(--line); border-radius:10px; border-collapse:separate; border-spacing:0; overflow:hidden}
+.bubble.bot th,.bubble.bot td{border:0; border-bottom:1px solid var(--line)} .bubble.bot tr:last-child td{border-bottom:0}
+/* thinking state: three pulsing dots instead of a blinking block */
+.cursor-blink{width:7px; height:7px; border-radius:50%; background:var(--cyan); animation:erDot 1.2s ease-in-out infinite; box-shadow:13px 0 0 var(--cyan), 26px 0 0 var(--cyan); margin:8px 32px 8px 2px; vertical-align:middle}
+@keyframes erDot{0%,100%{opacity:.25; transform:scale(.85)} 50%{opacity:1; transform:scale(1)}}
+.wait-hint{font-size:13.5px}
+/* simulation cards + file cards share one radius/frame */
+.sim-card,.file-card{border-radius:14px !important; border:1px solid var(--line-strong) !important; box-shadow:var(--shadow)}
+.sim-card{margin:6px 0 12px; overflow:hidden}
+.sim-card svg{max-width:100%; height:auto}
+/* attachments */
+.er-ic{display:inline-block; width:16px; height:16px; vertical-align:-3px; margin-inline-end:6px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.file-chip{border-radius:10px; padding:7px 11px; font-size:13.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.image-preview{max-width:800px; padding:9px 12px; border-radius:14px; box-shadow:var(--shadow); animation:erIn .18s ease-out both}
+.image-preview img{width:48px; height:48px; border-radius:8px; border:1px solid var(--line)}
+.image-preview button{width:30px; height:30px; border-radius:50%; display:grid; place-items:center}
+.image-preview button:hover{background:var(--bg-2); color:var(--ink)}
+.er-upload-error{max-width:800px; margin-inline:auto}
+/* composer */
+.composer{border-top:0; background:linear-gradient(to top,var(--bg) 70%,transparent); padding-top:6px}
+.composer-inner{max-width:800px; border-radius:22px; padding:8px 8px 8px 12px; border-color:var(--line-strong)}
+html[dir="rtl"] .composer-inner{padding:8px 12px 8px 8px}
+.composer textarea{font-size:16px; line-height:1.5; min-height:24px}
+.icon-round svg.ic{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.icon-round.send{width:42px; height:42px; border-radius:14px}
+.hint{font-size:12px; opacity:.9}
+.chat-topbar{backdrop-filter:blur(8px); position:relative; z-index:5}
+.er-share-btn svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+/* sidebar polish */
+.sidebar .chat-item{border-radius:10px; padding-block:5px}
+.sidebar .search{border-radius:12px}
+.er-projects summary:hover{color:var(--ink)}
+/* mobile */
+@media (max-width:820px){
+  .chat-app .bubble.bot{padding-inline-start:0; padding-top:42px}
+  html[dir="rtl"] .chat-app .bubble.bot{padding-inline-end:0; padding-top:42px}
+  .chat-app .bubble.bot.error{padding:46px 14px 12px}
+  html[dir="rtl"] .chat-app .bubble.bot.error{padding:46px 14px 12px}
+  .chat-app .bubble.bot.error::before{inset-inline-start:12px}
+  .chat-app .bubble.user{max-width:88%}
+  .bubble.bot pre{font-size:13px; padding-inline:12px}
+  .composer-inner{border-radius:20px}
+  .er-share-btn span{display:none} .er-share-btn{padding:8px; margin-inline-start:auto}
+  .chat-inner{gap:18px}
+}
+@media (max-width:380px){ .composer-actions{gap:0} .icon-round{width:36px; height:36px} }
+@media (prefers-reduced-motion:reduce){.chat-inner > *, .image-preview{animation:none !important} .cursor-blink{animation:none} .chat-scroll{scroll-behavior:auto}}
+
+.action-btn{display:inline-grid; place-items:center; min-width:30px; height:30px; border-radius:8px}
+.action-btn .er-ic,.code-tools .er-ic{width:15px; height:15px; margin:0; vertical-align:middle}
+.code-tools button .er-ic + span{margin-inline-start:0}
+.code-tools button span{margin:0 !important; font:500 12px Inter,system-ui,sans-serif; color:inherit; text-transform:none; letter-spacing:0}
+.action-btn.active{color:var(--cyan)} .action-btn.copied{color:var(--ok)}
+.action-btn:focus-visible{outline:2px solid var(--cyan); outline-offset:1px}

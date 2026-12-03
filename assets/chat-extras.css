@@ -1,0 +1,35 @@
+/* ElectroRed AI — chat additions (Phase 1, frontend only). */
+.er-projects{padding:4px 12px 8px; border-bottom:1px solid var(--line)}
+.er-projects summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px; padding:6px 4px; font:600 11px 'JetBrains Mono',monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); border-radius:8px}
+.er-projects summary::-webkit-details-marker{display:none}
+.er-projects summary:focus-visible,.er-proj-item:focus-visible,.er-cmd-item:focus-visible,.er-share-btn:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.er-projects summary .chev{margin-inline-start:auto; transition:transform .15s}
+.er-projects[open] summary .chev{transform:rotate(90deg)}
+.er-badge{font:600 10px 'JetBrains Mono',monospace; padding:1px 6px; border-radius:999px; border:1px solid var(--line-strong); color:var(--ink-soft); text-transform:uppercase}
+.er-proj-list{display:flex; flex-direction:column; gap:2px; max-height:190px; overflow:auto; padding:2px 0}
+.er-proj-item{display:flex; align-items:center; gap:8px; width:100%; text-align:start; background:none; border:0; color:var(--ink); font:inherit; font-size:13.5px; padding:6px 8px; border-radius:8px; cursor:pointer}
+.er-proj-item:hover{background:var(--surface-2)}
+.er-proj-item i{width:7px; height:7px; border-radius:50%; flex:none; background:var(--blue)}
+.er-proj-item i.intermediate{background:var(--cyan)} .er-proj-item i.advanced{background:var(--red)}
+.er-proj-note{font-size:11.5px; color:var(--ink-soft); padding:4px 8px 0}
+.er-upload-error{display:flex; gap:10px; align-items:flex-start; margin:0 0 8px; padding:10px 12px; border:1px solid var(--danger); border-radius:12px; background:color-mix(in srgb,var(--danger) 10%,var(--surface)); color:var(--ink); font-size:13.5px}
+.er-upload-error b{display:block; font-size:13.5px}
+.er-upload-error button{margin-inline-start:auto; background:none; border:0; color:var(--ink-soft); cursor:pointer; font-size:16px; line-height:1}
+.er-limit{color:var(--ink-soft)}
+.er-cmd{position:absolute; inset-inline:12px; bottom:calc(100% + 6px); background:var(--surface); border:1px solid var(--line-strong); border-radius:12px; box-shadow:var(--shadow); padding:6px; z-index:20}
+.er-cmd-item{display:flex; gap:10px; align-items:center; width:100%; text-align:start; background:none; border:0; border-radius:8px; padding:8px 10px; color:var(--ink); font:inherit; cursor:pointer}
+.er-cmd-item:hover,.er-cmd-item[aria-selected="true"]{background:var(--surface-2)}
+.er-cmd-item code{font:600 13px 'JetBrains Mono',monospace; color:var(--cyan)}
+.er-cmd-item span{font-size:13px; color:var(--ink-soft)}
+.er-share-btn{display:inline-flex; align-items:center; gap:6px; margin-inline-start:auto; background:var(--surface-2); color:var(--ink); border:1px solid var(--line-strong); border-radius:10px; padding:6px 12px; font:inherit; font-size:13.5px; cursor:pointer}
+.er-share-btn:hover{border-color:var(--blue)}
+.er-modal{position:fixed; inset:0; z-index:120; display:grid; place-items:center; background:rgba(3,8,16,.62); padding:16px}
+.er-modal-card{width:min(480px,100%); background:var(--surface); border:1px solid var(--line-strong); border-radius:16px; box-shadow:var(--shadow); padding:20px}
+.er-modal-card h2{font-size:18px; margin-bottom:4px}
+.er-modal-card p.sub{color:var(--ink-soft); font-size:13.5px; margin-bottom:14px}
+.er-perm{display:flex; gap:10px; padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:8px; cursor:pointer; align-items:flex-start}
+.er-perm:has(input:checked){border-color:var(--blue); background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.er-perm b{display:block; font-size:14px} .er-perm small{color:var(--ink-soft); font-size:12.5px}
+.er-modal-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:14px}
+.er-pending{font-size:12.5px; color:var(--ink-soft); border:1px dashed var(--line-strong); border-radius:10px; padding:8px 10px; margin-top:6px}
+@media (prefers-reduced-motion:reduce){.er-projects summary .chev{transition:none}}

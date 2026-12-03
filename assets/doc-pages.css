@@ -1,0 +1,47 @@
+/* ElectroRed AI — Privacy / Terms layout (sticky contents + scrollspy) and Contact layout. Presentation only. */
+main.doc.er-doc{max-width:1060px; display:grid; grid-template-columns:268px minmax(0,1fr); column-gap:48px; align-items:start}
+.er-doc > .kicker,.er-doc > h1,.er-doc > .updated,.er-doc > .intro{grid-column:1/-1}
+.er-doc > .intro{max-width:70ch; line-height:1.75}
+.er-doc .toc{grid-column:1; position:sticky; top:88px; margin:0; padding:14px 12px; border-radius:16px; max-height:calc(100vh - 110px); overflow:auto}
+.er-doc .toc b{padding:0 8px; margin-bottom:6px}
+.er-doc .toc ol{display:flex; flex-direction:column; gap:2px; list-style:none; padding:0}
+.er-doc .toc a{display:block; padding:7px 10px; border-radius:9px; color:var(--ink-soft); font-size:14px; border-inline-start:2px solid transparent; line-height:1.4}
+.er-doc .toc a:hover{background:var(--bg-2); color:var(--ink); text-decoration:none}
+.er-doc .toc a.active{background:color-mix(in srgb,var(--blue) 12%,transparent); color:var(--ink); border-inline-start-color:var(--red); font-weight:600}
+.er-doc .toc a:focus-visible,.er-doc a:focus-visible,.er-doc button:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.er-doc #sections{grid-column:2; min-width:0}
+.er-doc #sections section{padding:22px 24px; margin-bottom:14px; border:1px solid var(--line); border-radius:16px; background:var(--surface)}
+.er-doc #sections h2{font-size:20px; margin-bottom:12px}
+.er-doc .er-help{grid-column:2; margin-top:6px; padding:20px 22px; border:1px solid var(--line-strong); border-radius:16px; background:linear-gradient(120deg,color-mix(in srgb,var(--red) 7%,var(--surface)),color-mix(in srgb,var(--blue) 9%,var(--surface))); display:flex; gap:14px; justify-content:space-between; align-items:center; flex-wrap:wrap}
+.er-doc .er-help b{display:block; font-size:16px; margin-bottom:2px} .er-doc .er-help span{color:var(--ink-soft); font-size:14.5px}
+.er-top{position:fixed; inset-block-end:18px; inset-inline-end:18px; width:42px; height:42px; border-radius:12px; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); cursor:pointer; display:grid; place-items:center; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .15s}
+.er-top.show{opacity:1; pointer-events:auto} .er-top svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+@media (max-width:860px){
+  main.doc.er-doc{display:block}
+  .er-doc .toc{position:static; max-height:none; margin-bottom:20px} .er-doc .toc ol{display:grid; grid-template-columns:1fr 1fr}
+  .er-doc #sections section{padding:18px 16px}
+}
+@media (max-width:480px){.er-doc .toc ol{grid-template-columns:1fr}}
+/* ---- contact ---- */
+main.doc.er-contact{max-width:1060px; padding-top:44px; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:28px; align-items:start}
+.er-contact > .kicker,.er-contact > h1,.er-contact > .intro{grid-column:1/-1}
+.er-contact .mailcard{margin:0}
+.er-contact .er-formcard{border:1px solid var(--line-strong); border-radius:18px; background:var(--surface); padding:24px; box-shadow:var(--shadow)}
+.er-contact .er-formcard h2{font-size:20px; margin-bottom:4px} .er-formcard .sub{color:var(--ink-soft); font-size:14.5px; margin-bottom:18px}
+.er-field{display:flex; flex-direction:column; gap:6px; margin-bottom:14px}
+.er-field label{font-size:13.5px; font-weight:600} .er-field label i{font-style:normal; color:var(--red)}
+.er-field input,.er-field select,.er-field textarea{width:100%; font:inherit; font-size:15px; color:var(--ink); background:var(--bg); border:1px solid var(--line-strong); border-radius:12px; padding:11px 13px}
+.er-field textarea{min-height:140px; resize:vertical; line-height:1.6}
+.er-field input:focus,.er-field select:focus,.er-field textarea:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
+.er-field.invalid input,.er-field.invalid select,.er-field.invalid textarea{border-color:var(--danger)}
+.er-field.valid input,.er-field.valid textarea{border-color:var(--ok)}
+.er-field .msg{font-size:12.5px; color:var(--danger); min-height:0} .er-field .count{font-size:12px; color:var(--ink-soft); align-self:flex-end}
+.er-form-note{display:flex; gap:10px; padding:12px 14px; border:1px dashed var(--line-strong); border-radius:12px; font-size:13.5px; color:var(--ink-soft); margin:4px 0 16px; line-height:1.55}
+.er-form-note svg{flex:none; width:18px; height:18px; fill:none; stroke:var(--cyan); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; margin-top:2px}
+.er-form-actions{display:flex; gap:10px; flex-wrap:wrap}
+.er-status{margin-top:14px; padding:11px 14px; border-radius:12px; font-size:14px; border:1px solid var(--line-strong)} .er-status.ok{border-color:var(--ok)} .er-status.err{border-color:var(--danger)}
+.er-contact-side{display:flex; flex-direction:column; gap:14px; min-width:0}
+.er-contact-side #sections section{padding:18px 20px; margin-bottom:12px; border:1px solid var(--line); border-radius:16px; background:var(--surface)}
+.er-contact-side #sections h2{font-size:17px; margin-bottom:8px}
+@media (max-width:860px){main.doc.er-contact{display:block} .er-contact-side{margin-top:20px} .er-formcard{padding:18px}}
+@media (prefers-reduced-motion:reduce){.er-top{transition:none}}
