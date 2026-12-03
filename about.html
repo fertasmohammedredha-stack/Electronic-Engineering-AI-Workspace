@@ -112,14 +112,11 @@
   </section>
 </main>
 
-<footer><div class="wrap">
-  <div class="foot-brand"><span data-er-logo="compact" data-size="26"></span><span class="er-wm" data-er-logo="word"></span></div>
-  <span>© 2026 ElectroRed AI · <a href="privacy.html" id="fPrivacy" style="text-decoration:underline"></a> · <a href="terms.html" id="fTerms" style="text-decoration:underline"></a> · <a href="contact.html" id="fContact" style="text-decoration:underline"></a> · <span class="mono" dir="ltr" style="font-size:12px">Electronic Engineering AI Workspace</span></span>
-  <span class="dev-credit">Developed by <b>Fertas Mohammed Redha</b></span>
-</div></footer>
+<footer id="erFooter"></footer>
 
 <script src="assets/brand.js"></script>
 <script src="assets/lang.js"></script>
+<script src="assets/footer.js"></script>
 <script type="module" src="assets/analytics.js"></script>
 <script>
 const CONTENT = {
@@ -153,7 +150,7 @@ const CONTENT = {
 const el = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text !== undefined) n.textContent = text; return n; };
 function render(){
   const c = CONTENT[getLang()]; const set = (id, v) => { document.getElementById(id).textContent = v; };
-  ['navHome','navAbout','navCta','fPrivacy','fTerms','fContact','devLink','lead','whyH','whyP','whatH','yesH','noH','howH','dataH','devH','devP','banH','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : c[id]));
+  ['navHome','navAbout','navCta','devLink','lead','whyH','whyP','whatH','yesH','noH','howH','dataH','devH','devP','banH','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : c[id]));
   document.getElementById('h1').innerHTML = c.h1;
   const fill = (id, arr) => { const ul = document.getElementById(id); ul.innerHTML = ''; arr.forEach(t => ul.appendChild(el('li', '', t))); };
   fill('yesList', c.yes); fill('noList', c.no); fill('dataList', c.data);
