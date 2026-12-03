@@ -28,7 +28,7 @@
       cats:['الجامعات','المكتبات الرقمية','موارد الدراسة','روابط مفيدة'] }
   };
   const head = (k, h, p) => { const d = el('div', 'section-head'); d.append(el('div', 'kicker', k), el('h2', '', h)); if(p) d.appendChild(el('p', '', p)); return d; };
-  let render = function(){
+  function render(){
     const c = C[lang()], top = document.getElementById('erTop'), bot = document.getElementById('erBottom'); if(!top || !bot) return; top.textContent = ''; bot.textContent = ''; let host = top;
     /* About + audience */
     let s = el('section', 'block'); s.id = 'about'; let w = el('div', 'wrap'); w.appendChild(head(c.aboutK, c.aboutH, c.aboutP));
@@ -53,19 +53,8 @@
     const cats = el('div', 'er-tags'); c.cats.forEach(x => cats.appendChild(el('span', '', x))); const em = el('p', 'er-empty', c.empty);
     w.append(bar, cats, em); s.appendChild(w); host.appendChild(s);
     if(location.hash){ const t = document.querySelector(location.hash); if(t && !render.done) t.scrollIntoView(); } render.done = true;
-  };
-
-  /* Hero: an illustrative mock of the workspace (static drawing, not a live screenshot) */
-  const M = { en:{ q:'Design a 1 kHz RC low-pass filter.', a:'Pick R = 1 kΩ, then C = 1/(2π·R·fc) ≈ 159 nF.', n:'Illustrative preview', r:'R', c:'C' }, ar:{ q:'صمّم مرشح RC تمرير منخفض عند 1 كيلوهرتز.', a:'اختر R = 1 kΩ ثم C = 1/(2π·R·fc) ≈ 159 nF.', n:'صورة توضيحية', r:'R', c:'C' } };
-  function mock(){
-    const host = document.getElementById('panelMock'); if(!host) return; const m = M[lang()]; host.textContent = '';
-    const bar = el('div', 'pm-bar'); ['r', 'y', 'g'].forEach(c => bar.appendChild(el('i', 'pm-' + c))); bar.appendChild(el('span', '', 'ElectroRed AI'));
-    const u = el('div', 'pm-user', m.q), a = el('div', 'pm-ai'); a.appendChild(el('p', '', m.a));
-    const fig = el('div', 'pm-fig'); fig.innerHTML = '<svg viewBox="0 0 190 60" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="hl" d="M6 22H24l3-6 6 12 6-12 6 12 3-6H62"/><path d="M62 22H92M84 22V30M76 30H92M76 36H92M84 36V47M76 47H92M80 50.5H88"/><path d="M92 22H100" /><circle cx="84" cy="22" r="1.8" fill="currentColor"/><path d="M112 52H186M112 52V6" opacity=".5"/><path class="curve" d="M114 50Q126 12 152 11T186 9"/></svg>';
-    const sl = el('div', 'pm-sl'); sl.append(el('span', '', m.r + ' = 1 kΩ'), el('b'), el('span', '', m.c + ' = 159 nF'), el('b'));
-    a.append(fig, sl); host.append(bar, u, a, el('div', 'pm-note', m.n));
   }
-  const _render = render; render = function(){ _render(); mock(); };
+
   document.addEventListener('DOMContentLoaded', render);
   document.getElementById('langToggle')?.addEventListener('click', () => setTimeout(render, 0));
 })();
