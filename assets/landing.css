@@ -50,13 +50,13 @@ html{scroll-behavior:smooth} section[id],.block[id]{scroll-margin-top:84px}
 /* ---- Hero (round 3): tighter spacing, entry buttons, animated circuit ---- */
 .hero{padding:clamp(22px,3.2vw,34px) 0 clamp(36px,5vw,52px)}
 .hero .eyebrow{margin-bottom:12px}
-.hero-entry{display:flex; flex-wrap:wrap; gap:12px; margin:0 0 20px}
-.btn-entry{display:inline-flex; align-items:center; justify-content:center; min-height:52px; padding:0 30px; border-radius:14px; font:600 16.5px/1 inherit; font-family:inherit; color:#fff; text-decoration:none; border:1px solid transparent; transition:transform .15s, box-shadow .15s, filter .15s}
+.hero-entry{display:flex; gap:12px; margin:18px 0 0}
+.btn-entry{display:inline-flex; flex:1 1 0; align-items:center; justify-content:center; min-height:52px; padding:0 16px; text-align:center; border-radius:14px; font:600 16.5px/1 inherit; font-family:inherit; color:#fff; text-decoration:none; border:1px solid transparent; transition:transform .15s, box-shadow .15s, filter .15s}
 .btn-entry.guest{background:var(--blue-solid); box-shadow:0 12px 26px -14px var(--blue-solid)}
 .btn-entry.signin{background:var(--red-solid); box-shadow:0 12px 26px -14px var(--red-solid)}
 .btn-entry:hover{transform:translateY(-1px); filter:brightness(1.08)}
 .btn-entry:focus-visible{outline:2px solid var(--cyan); outline-offset:3px}
-@media (max-width:520px){ .hero-entry{flex-direction:column; align-items:stretch} .btn-entry{width:100%} }
+@media (max-width:520px){ .hero-entry{flex-direction:column} }
 .hero-panel{aspect-ratio:auto; max-width:400px; display:grid; place-items:center; padding:clamp(14px,2.4vw,24px)}
 .hero-panel .circuit{position:relative; width:100%; height:auto; direction:ltr; display:block}
 .circuit .c-wire path{stroke:var(--er-blue); stroke-width:2.6; opacity:.55}
@@ -68,3 +68,9 @@ html{scroll-behavior:smooth} section[id],.block[id]{scroll-margin-top:84px}
 .circuit .c-flow .f3{animation-duration:2.9s; stroke-dasharray:5 45; animation-delay:-1.7s}
 @keyframes erFlow{to{stroke-dashoffset:-50}}
 @media (prefers-reduced-motion:reduce){ .circuit .c-flow path{animation:none; stroke-dashoffset:-8} .btn-entry{transition:none} }
+
+/* hero: circuit raised, entry buttons sit under it */
+.hero-visual{width:100%; max-width:400px; justify-self:end; align-self:start; margin-top:clamp(0px,.5vw,6px)}
+.hero-visual .hero-panel{justify-self:auto; max-width:none}
+@media (max-width:900px){ .hero-visual{justify-self:center; margin-inline:auto; margin-top:6px} }
+@media (min-width:901px){ .hero .wrap{align-items:start} .hero-visual{margin-top:clamp(6px,1.6vw,22px)} }
