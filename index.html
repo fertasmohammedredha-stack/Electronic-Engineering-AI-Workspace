@@ -37,11 +37,6 @@
 
   .hero{padding:64px 0 54px;}
   .hero .wrap{display:grid; grid-template-columns:1.05fr .95fr; gap:44px; align-items:center;}
-  .new-pill{display:inline-flex; align-items:center; gap:9px; max-width:100%; padding:5px 14px 5px 6px; border:1px solid var(--line-strong); border-radius:999px; background:var(--surface); font-size:13px; color:var(--ink-soft); text-decoration:none; margin-bottom:20px;}
-  html[dir="rtl"] .new-pill{padding:5px 6px 5px 14px;}
-  .new-pill b{background:var(--blue-solid); color:#fff; border-radius:999px; padding:2px 10px; font-size:11.5px; font-weight:600; flex-shrink:0;}
-  .new-pill span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-  .new-pill:hover{border-color:var(--cyan); color:var(--ink);}
   .eyebrow{font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); margin-bottom:16px; direction:ltr; text-align:start;}
   html[dir="rtl"] .eyebrow{text-align:right;}
   .hero h1{font-size:clamp(34px,5.2vw,56px); line-height:1.12; margin-bottom:18px;}
@@ -53,11 +48,6 @@
   .hero-ctas{display:flex; gap:12px; flex-wrap:wrap;}
   .hero-panel{position:relative; border:1px solid var(--line-strong); border-radius:22px; background:linear-gradient(160deg, color-mix(in srgb, var(--surface) 92%, var(--er-red)) 0%, var(--surface) 45%, color-mix(in srgb, var(--surface) 90%, var(--er-blue)) 100%); aspect-ratio:480/380; max-width:460px; width:100%; justify-self:end; overflow:hidden; box-shadow:var(--shadow);}
   .hero-panel::before{content:""; position:absolute; inset:0; background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size:30px 30px; opacity:.9;}
-  .panel-traces{position:absolute; inset:0; width:100%; height:100%; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;}
-  .tr-r{stroke:var(--er-red); opacity:.55;} .tr-b{stroke:var(--er-blue); opacity:.6;}
-  .nd-r{fill:var(--er-red);} .nd-b{fill:var(--er-blue);}
-  .panel-mark{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;}
-  .panel-mark .er-mark{width:34%; height:auto; aspect-ratio:1/1;}
 
   section.block{padding:62px 0;}
   .section-head{max-width:640px; margin-bottom:34px;}
@@ -74,10 +64,6 @@
   .note{margin-top:16px; font-size:13px; color:var(--ink-soft); display:flex; gap:8px; align-items:flex-start;}
   .note::before{content:"i"; flex-shrink:0; width:18px; height:18px; border-radius:50%; border:1px solid var(--line-strong); font:600 11px/16px 'JetBrains Mono',monospace; text-align:center; color:var(--cyan);}
 
-  .stats{border-block:1px solid var(--line); background:color-mix(in srgb, var(--bg-2) 70%, transparent);}
-  .stats .wrap{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; padding-block:26px;}
-  .stat b{display:block; font-size:30px; font-family:'Space Grotesk',sans-serif; background:linear-gradient(90deg,var(--er-red),var(--er-blue)); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .stat span{font-size:13.5px; color:var(--ink-soft);}
 
   .flist{display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
   .frow{display:flex; gap:16px; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px;}
@@ -118,7 +104,7 @@
     header.site .wrap{height:62px; padding:0 14px;} .wrap{padding:0 16px;}
     .logo{font-size:15px;} .head-actions{gap:6px;} .head-actions .login-link{display:none;}
     .cta{padding:8px 12px; font-size:13px;} .lang-btn{padding:6px 10px;} .theme-btn{width:34px; height:34px;}
-    .tools{grid-template-columns:1fr;} .stats .wrap{grid-template-columns:1fr 1fr 1fr; gap:8px;} .stat b{font-size:22px;} .stat span{font-size:12px;}
+    .tools{grid-template-columns:1fr;}
     section.block{padding:42px 0;} .hero p.lead{font-size:16px;} .btn-primary, .btn-ghost{padding:12px 20px;}
   }
 </style>
@@ -144,37 +130,41 @@
 <section class="hero">
   <div class="wrap">
     <div>
-      <a class="new-pill" id="newPill" href="#updates"></a>
       <div class="eyebrow" id="eyebrow"></div>
       <h1 id="heroH1"></h1>
       <p class="lead" id="heroP"></p>
+      <div class="hero-entry" data-session-hide>
+        <a href="auth.html" class="btn-entry guest" id="btnGuest"></a>
+        <a href="login.html" class="btn-entry signin" id="btnSignin"></a>
+      </div>
       <div class="hero-pills" id="heroPills"></div>
       <div class="hero-ctas">
         <a href="auth.html" class="btn-primary" id="btn1" data-session-cta></a>
         <a href="#tools" class="btn-ghost" id="btn2"></a>
       </div>
-      <p class="hero-sub" id="heroSub"></p>
     </div>
     <div class="hero-panel" aria-hidden="true">
-      <svg class="panel-traces" viewBox="0 0 480 380" preserveAspectRatio="xMidYMid slice">
-        <g class="tr-r"><path d="M0 90H60L90 60H150"/><path d="M0 230H55L85 260H115"/><path d="M30 340H110L140 310H190"/></g>
-        <g class="tr-b"><path d="M480 90H420L390 60H330"/><path d="M480 230H425L395 260H365"/><path d="M450 340H370L340 310H290"/></g>
-        <circle class="nd-r" cx="150" cy="60" r="4"/><circle class="nd-r" cx="115" cy="260" r="4"/><circle class="nd-r" cx="190" cy="310" r="4"/>
-        <circle class="nd-b" cx="330" cy="60" r="4"/><circle class="nd-b" cx="365" cy="260" r="4"/><circle class="nd-b" cx="290" cy="310" r="4"/>
+      <svg class="circuit" viewBox="0 0 360 300" fill="none" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <g class="c-wire">
+          <path id="cMain" d="M50 180V60H118l5-9 10 18 10-18 10 18 10-18 5 9H310V240H50V180" pathLength="100"/>
+          <path d="M230 60V240" pathLength="100"/>
+          <path d="M280 60V240" pathLength="100"/>
+        </g>
+        <g class="c-flow">
+          <path class="f1" d="M50 180V60H118l5-9 10 18 10-18 10 18 10-18 5 9H310V240H50V180" pathLength="100"/>
+          <path class="f2" d="M230 60V240" pathLength="100"/>
+          <path class="f3" d="M280 60V240" pathLength="100"/>
+        </g>
+        <g class="c-part">
+          <path d="M34 140H66M41 156H59"/>
+          <path d="M218 118H242L230 142ZM218 146H242M247 120l9-8M247 132l9-8"/>
+          <path d="M268 140H292M268 152H292"/>
+        </g>
+        <g class="c-node"><circle cx="230" cy="60" r="3.5"/><circle cx="230" cy="240" r="3.5"/><circle cx="280" cy="60" r="3.5"/><circle cx="280" cy="240" r="3.5"/></g>
       </svg>
-      <div class="panel-mark" data-er-logo="compact"></div>
-      <div class="panel-mock" id="panelMock"></div>
     </div>
   </div>
 </section>
-
-<div class="stats">
-  <div class="wrap">
-    <div class="stat"><b class="mono">AR / EN</b><span data-i="statBilingual"></span></div>
-    <div class="stat"><b>100%</b><span data-i="statFree"></span></div>
-    <div class="stat"><b class="mono">3+</b><span data-i="statYears"></span></div>
-  </div>
-</div>
 
 <section class="block" id="tools">
   <div class="wrap">
@@ -274,7 +264,7 @@ const CONTENT = {
     h1:'شريكك الذكي في <span>الإلكترونيك.</span>',
     p:"افهم الدارات، حلّل مسائلك، اكتب وافهم كود MATLAB، وجهّز تقارير المخبر — بالعربية والإنجليزية، وبشكل أسرع وأذكى.",
     pills:[["chip","محادثة ذكية"],["code","MATLAB والكود"],["img","صور وملفات"]],
-    btn1:"ابدأ مع الذكاء الاصطناعي", btn2:"استكشف الميزات",
+    btn1:"ابدأ مع الذكاء الاصطناعي", btn2:"استكشف الميزات", btnGuest:"تابع كضيف", btnSignin:"تسجيل الدخول",
     tk:"TOOLS", th:"ماذا تستطيع أن تفعل مع ElectroRed AI", tp:"أدوات حقيقية لطالب الإلكترونيك، مبنية على ما يعمل فعلاً اليوم.",
     tools:[["chip","تحليل الدارات","صِف الدارة أو أرفق صورتها، واحصل على تحليل خطوة بخطوة مع المعادلات والقيم."],
       ["gate","المنطق الرقمي","جبر بول، جداول الحقيقة، التبسيط، وشرح البوابات المنطقية."],
@@ -297,7 +287,7 @@ const CONTENT = {
     h1:'Your Intelligent Partner in <span>Electronics.</span>',
     p:"Understand circuits, analyze your problems, write and explain MATLAB code, and prepare lab reports — in Arabic and English, faster and smarter.",
     pills:[["chip","AI chat"],["code","MATLAB & code"],["img","Images & files"]],
-    btn1:"Start with AI", btn2:"Explore features",
+    btn1:"Start with AI", btn2:"Explore features", btnGuest:"Continue as guest", btnSignin:"Sign in",
     tk:"TOOLS", th:"What you can do with ElectroRed AI", tp:"Real tools for electronics students, built on what works today.",
     tools:[["chip","Circuit analysis","Describe a circuit or attach its photo and get a step-by-step analysis with equations and values."],
       ["gate","Digital logic","Boolean algebra, truth tables, simplification, and gate-level explanations."],
@@ -352,15 +342,12 @@ function renderUpdates(){
     item.append(el('span', 'tag ' + u.tag, tagText[u.tag]), el('h3', '', u.title[lang]), el('p', '', u.text[lang]));
     line.appendChild(item);
   });
-  const pill = document.getElementById('newPill');
-  if(done.length){ pill.hidden = false; pill.innerHTML = ''; pill.append(el('b', '', c.newLabel), el('span', '', done[0].title[lang] + (lang === 'ar' ? ' ←' : ' →'))); }
-  else pill.hidden = true;
 }
 
 function renderContent(){
   const c = CONTENT[getLang()];
   const set = (id, v) => { document.getElementById(id).textContent = v; };
-  ['navTools','navWhy','navUpdates','navAbout','navLogin','navCta','eyebrow','btn1','btn2','tk','th','tp','fk','fh','fp','banP','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : ({tk:c.tk,th:c.th}[id])));
+  ['navTools','navWhy','navUpdates','navAbout','navLogin','navCta','eyebrow','btn1','btn2','btnGuest','btnSignin','tk','th','tp','fk','fh','fp','banP','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : ({tk:c.tk,th:c.th}[id])));
   document.getElementById('heroH1').innerHTML = c.h1;
   set('heroP', c.p); set('toolsNote', c.note);
   document.getElementById('banH').innerHTML = c.banH;
@@ -371,8 +358,6 @@ function renderContent(){
   const flist = document.getElementById('flist'); flist.innerHTML = '';
   c.features.forEach((f, i) => { const row = el('div', 'frow'); const n = el('div', 'num', String(i + 1).padStart(2, '0')); const b = el('div'); b.append(el('h3', '', f[0]), el('p', '', f[1])); row.append(n, b); flist.appendChild(row); });
   const np = document.getElementById('navProjects'); if(np) np.textContent = getLang() === 'ar' ? 'المشاريع' : 'Projects';
-  const sub = document.getElementById('heroSub'); sub.textContent = '';
-  const ar = getLang() === 'ar', ga = document.createElement('a'), la = document.createElement('a'); ga.href = 'auth.html'; ga.textContent = ar ? 'تابع كضيف' : 'Continue as guest'; la.href = 'login.html'; la.textContent = ar ? 'تسجيل الدخول' : 'Sign in'; sub.append(ga, ' · ', la);
   renderUpdates();
   ElectroRed.applySession();
 }
