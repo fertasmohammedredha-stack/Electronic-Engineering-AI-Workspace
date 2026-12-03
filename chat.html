@@ -23,6 +23,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="assets/filegen.js"></script>
+<link rel="stylesheet" href="assets/chat-extras.css">
 <script src="assets/sim.js"></script>
 <script src="assets/simui.js"></script>
 <script src="assets/brand.js"></script>
@@ -140,6 +141,7 @@
   .icon-round svg.ic{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
   html[dir="rtl"] .icon-round.send:not(.stop) svg{transform:scaleX(-1);}
 </style>
+<link rel="stylesheet" href="assets/chat-polish.css">
 </head>
 <body class="loading chat-page">
 <div class="chat-app">
@@ -211,6 +213,8 @@
 </div>
 
 <script src="assets/lang.js"></script>
+<script src="assets/projects-data.js"></script>
+<script src="assets/chat-extras.js"></script>
 <div class="drop-overlay" id="dropOverlay" hidden aria-hidden="true"><div class="drop-card"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b data-i="dropTitle"></b><span data-i="dropSub"></span></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <dialog class="sc-dialog" id="shortcutsDialog" aria-labelledby="scTitle"><div class="sc-head"><h2 id="scTitle" data-i="scTitle"></h2><button class="icon-btn" id="scClose" type="button" data-i-aria="scClose" aria-label="Close">✕</button></div><div class="sc-body" id="scBody"></div></dialog>
@@ -720,8 +724,8 @@ function enhanceCodeBlocks(root){
     const lang = ((code.className.match(/language-([\w+#-]+)/) || [])[1] || '').toLowerCase();
     const tools = document.createElement('div'); tools.className = 'code-tools';
     const label = document.createElement('span'); label.textContent = lang || 'code';
-    const mkBtn = (txt, title) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title; return b; };
-    const copy = mkBtn('📋', L('نسخ', 'Copy')), dl = mkBtn('⬇️', L('تحميل الملف', 'Download file'));
+    const mkBtn = (txt, title) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = ERI(txt) + '<span>' + title + '</span>'; b.title = title; b.setAttribute('aria-label', title); return b; };
+    const copy = mkBtn('copy', L('نسخ', 'Copy')), dl = mkBtn('download', L('تحميل', 'Download'));
     copy.addEventListener('click', () => copyText(code.textContent, copy));
     dl.addEventListener('click', () => {
       ERFiles.save(new Blob([code.textContent + '\n'], { type: 'text/plain;charset=utf-8' }), 'code.' + ERFiles.extForLang(lang));
@@ -761,10 +765,27 @@ function openExportMenu(anchorBtn, replyText){
 
 const L = (ar, en) => getLang() === 'ar' ? ar : en;
 
+// Lucide-style line icons (24x24, stroke) used instead of emoji in the chat UI.
+const ER_ICON_PATHS = {
+  copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  up:'<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  down:'<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>',
+  regen:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  edit:'<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5Z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  image:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  loader:'<path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/>'
+};
+const ERI = n => '<svg class="er-ic" viewBox="0 0 24 24" aria-hidden="true">' + (ER_ICON_PATHS[n] || '') + '</svg>';
+window.ERI = ERI;
+const setIconText = (el, icon, text) => { el.textContent = ''; el.insertAdjacentHTML('afterbegin', ERI(icon)); el.append(document.createTextNode(text)); };
 function copyText(text, btn){
   if(navigator.clipboard) navigator.clipboard.writeText(text);
-  const old = btn.textContent; btn.textContent = '✅';
-  setTimeout(() => { btn.textContent = old; }, 1200);
+  const old = btn.innerHTML; btn.innerHTML = ERI('check'); btn.classList.add('copied');
+  setTimeout(() => { btn.innerHTML = old; btn.classList.remove('copied'); }, 1200);
 }
 
 // Under every AI reply: copy, 👍, 👎 — and 🔄 on the newest reply only.
@@ -774,11 +795,11 @@ function addMessageActions(bubbleEl, text, meta = {}){
   row.className = 'msg-actions';
   const fb = meta.feedback;
   row.innerHTML =
-    '<button class="action-btn" data-action="copy" title="' + L('نسخ', 'Copy') + '">📋</button>' +
-    '<button class="action-btn" data-action="export" title="' + L('تصدير الرد كملف', 'Export this reply as a file') + '">⬇️</button>' +
-    '<button class="action-btn' + (fb === 'up' ? ' active' : '') + '" data-action="up" title="' + L('رد جيد', 'Good response') + '">👍</button>' +
-    '<button class="action-btn' + (fb === 'down' ? ' active' : '') + '" data-action="down" title="' + L('رد سيئ', 'Bad response') + '">👎</button>' +
-    (meta.isLast ? '<button class="action-btn regen-btn" data-action="regen" title="' + L('إعادة توليد', 'Regenerate') + '">🔄</button>' : '');
+    '<button class="action-btn" data-action="copy" title="' + L('نسخ', 'Copy') + '" aria-label="' + L('نسخ', 'Copy') + '">' + ERI('copy') + '</button>' +
+    '<button class="action-btn" data-action="export" title="' + L('تصدير الرد كملف', 'Export this reply as a file') + '" aria-label="' + L('تصدير', 'Export') + '">' + ERI('download') + '</button>' +
+    '<button class="action-btn' + (fb === 'up' ? ' active' : '') + '" data-action="up" title="' + L('رد جيد', 'Good response') + '" aria-label="' + L('رد جيد', 'Good response') + '">' + ERI('up') + '</button>' +
+    '<button class="action-btn' + (fb === 'down' ? ' active' : '') + '" data-action="down" title="' + L('رد سيئ', 'Bad response') + '" aria-label="' + L('رد سيئ', 'Bad response') + '">' + ERI('down') + '</button>' +
+    (meta.isLast ? '<button class="action-btn regen-btn" data-action="regen" title="' + L('إعادة توليد', 'Regenerate') + '" aria-label="' + L('إعادة توليد', 'Regenerate') + '">' + ERI('regen') + '</button>' : '');
   row.querySelector('[data-action="copy"]').addEventListener('click', e => copyText(text, e.currentTarget));
   row.querySelector('[data-action="export"]').addEventListener('click', e => { e.stopPropagation(); openExportMenu(e.currentTarget, text); });
   ['up', 'down'].forEach(kind => row.querySelector('[data-action="' + kind + '"]').addEventListener('click', e => onFeedback(e.currentTarget, row, kind, meta.id)));
@@ -808,8 +829,8 @@ function addUserActions(bubbleEl, text, meta = {}){
   const row = document.createElement('div');
   row.className = 'msg-actions user-actions';
   row.innerHTML =
-    '<button class="action-btn" data-action="copy" title="' + L('نسخ', 'Copy') + '">📋</button>' +
-    (meta.canEdit ? '<button class="action-btn" data-action="edit" title="' + L('تعديل', 'Edit') + '">✏️</button>' : '');
+    '<button class="action-btn" data-action="copy" title="' + L('نسخ', 'Copy') + '" aria-label="' + L('نسخ', 'Copy') + '">' + ERI('copy') + '</button>' +
+    (meta.canEdit ? '<button class="action-btn" data-action="edit" title="' + L('تعديل', 'Edit') + '" aria-label="' + L('تعديل', 'Edit') + '">' + ERI('edit') + '</button>' : '');
   row.querySelector('[data-action="copy"]').addEventListener('click', e => copyText(text, e.currentTarget));
   const edit = row.querySelector('[data-action="edit"]');
   if(edit) edit.addEventListener('click', () => startEdit(bubbleEl, row, text, meta));
@@ -938,7 +959,7 @@ function addBubble(role, text, scroll = true, attachment = null){
         const img = document.createElement('img'); img.src = attachment.dataUrl; img.className = 'msg-img'; b.appendChild(img);
       } else {
         const chip = document.createElement('div'); chip.className = 'file-chip';
-        chip.textContent = (attachment.kind === 'pdf' ? '📄 ' : attachment.kind === 'image' ? '🖼️ ' : '📝 ') + (attachment.name || '');
+        setIconText(chip, attachment.kind === 'image' ? 'image' : 'file', attachment.name || '');
         b.appendChild(chip);
       }
     }
@@ -964,7 +985,7 @@ function showAttachmentPreview(){
     img.style.display = 'none';
     nameEl.style.display = '';
     const imgNote = pendingAttachment.images?.length ? ` (+${pendingAttachment.images.length} 🖼️)` : '';
-    nameEl.textContent = (pendingAttachment.kind === 'pdf' ? '📄 ' : '📝 ') + pendingAttachment.name + imgNote;
+    setIconText(nameEl, 'file', pendingAttachment.name + imgNote);
   }
 }
 
@@ -975,6 +996,7 @@ function showAttachmentPreview(){
 const TEXT_FILE_RE = /\.(txt|csv|tsv|md|json|xml|ya?ml|ini|log|tex|m|mdl|py|c|h|cpp|cc|hpp|ino|asm|s|v|sv|vhd|vhdl|cir|sp|net|lib|sub|asc|kicad_sch|kicad_pcb|js|ts|java|html|css)$/i;
 // Closed project formats can't be read from the browser — say so clearly instead of failing silently.
 const CLOSED_FORMAT_RE = /\.(pdsprj|pdsclip|dsn|opj|ms\d+|msm|pkt|pka|slx|mlx|dwg)$/i;
+const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024; // Phase 1: client-side check for every file type (server enforcement = Phase 2)
 const MAX_PDF_BYTES = 2.5 * 1024 * 1024; // Vercel rejects request bodies over ~4.5 MB and base64 adds a third
 const readAsDataURL = file => new Promise((resolve, reject) => {
   const r = new FileReader();
@@ -1074,6 +1096,7 @@ async function attachFile(file){
       : "This is a closed project format (Proteus / Multisim / Packet Tracer / Simulink…) that can't be read directly.\nExport it as a PDF or an image, or as a text file (a .cir netlist or .m code), then attach that.");
     return;
   }
+  if(file.size > MAX_UPLOAD_BYTES){ if(window.erUploadError) window.erUploadError(file, MAX_UPLOAD_BYTES); else alert((getLang()==='ar' ? 'الملف كبير (الحد 2.5 ميجا).' : 'File too large (2.5 MB max).')); return; }
   const isImage = file.type.startsWith('image/');
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const isText = file.type.startsWith('text/') || TEXT_FILE_RE.test(file.name);
@@ -1086,7 +1109,7 @@ async function attachFile(file){
     document.getElementById('imagePreview').classList.remove('hidden');
     document.getElementById('previewImg').style.display = 'none';
     const nameEl = document.getElementById('previewName');
-    nameEl.style.display = ''; nameEl.textContent = (getLang()==='ar' ? '⏳ جاري قراءة ' : '⏳ Reading ') + file.name;
+    nameEl.style.display = ''; setIconText(nameEl, 'loader', (getLang()==='ar' ? 'جاري قراءة ' : 'Reading ') + file.name);
     try {
       const text = isDocx ? await parseDocx(file) : isXlsx ? await parseXlsx(file) : await parsePptx(file);
       const images = isDocx ? await extractZipImages(file, 'word/media/')
@@ -1526,7 +1549,7 @@ async function runTurn({ text, attachment, history, showUser, oldBot = null, onA
 window.sendMessage = async function(){
   if(isStreaming) return;
   const input = document.getElementById('msgInput');
-  const text = input.value.trim();
+  const text = input.value.trim().replace(/^\/simuler\b\s*/i, 'Simuler / simulate: ');
   const attachment = pendingAttachment; // snapshot — cleared once the request is accepted
   if((!text && !attachment) || input.disabled) return;
   if(!currentUser && guestQuestionCount() >= GUEST_LIMIT) return;
