@@ -122,13 +122,14 @@
     section.block{padding:42px 0;} .hero p.lead{font-size:16px;} .btn-primary, .btn-ghost{padding:12px 20px;}
   }
 </style>
+<link rel="stylesheet" href="assets/landing.css">
 </head>
 <body data-logo-motion="always">
 <header class="site">
   <div class="wrap">
     <a class="logo" href="index.html" data-er-logo="full" aria-label="ElectroRed AI"></a>
     <nav class="site-nav" aria-label="Primary">
-      <a href="#tools" id="navTools"></a><a href="#features" id="navWhy"></a><a href="#updates" id="navUpdates"></a><a href="about.html" id="navAbout"></a>
+      <a href="#tools" id="navTools"></a><a href="#features" id="navWhy"></a><a href="#projects" id="navProjects">Projects</a><a href="#updates" id="navUpdates"></a><a href="about.html" id="navAbout"></a>
     </nav>
     <div class="head-actions">
       <button class="theme-btn" id="themeToggle" type="button" aria-label="Theme">🌙</button>
@@ -152,6 +153,7 @@
         <a href="auth.html" class="btn-primary" id="btn1" data-session-cta></a>
         <a href="#tools" class="btn-ghost" id="btn2"></a>
       </div>
+      <p class="hero-sub" id="heroSub"></p>
     </div>
     <div class="hero-panel" aria-hidden="true">
       <svg class="panel-traces" viewBox="0 0 480 380" preserveAspectRatio="xMidYMid slice">
@@ -161,6 +163,7 @@
         <circle class="nd-b" cx="330" cy="60" r="4"/><circle class="nd-b" cx="365" cy="260" r="4"/><circle class="nd-b" cx="290" cy="310" r="4"/>
       </svg>
       <div class="panel-mark" data-er-logo="compact"></div>
+      <div class="panel-mock" id="panelMock"></div>
     </div>
   </div>
 </section>
@@ -181,6 +184,8 @@
   </div>
 </section>
 
+<div id="erTop"></div>
+
 <section class="block" id="features">
   <div class="wrap">
     <div class="section-head"><div class="kicker" id="fk"></div><h2 id="fh"></h2><p id="fp"></p></div>
@@ -199,6 +204,8 @@
   </div>
 </section>
 
+<div id="erBottom"></div>
+
 <section class="block" style="padding-top:0">
   <div class="wrap">
     <div class="banner">
@@ -210,14 +217,13 @@
 </section>
 </main>
 
-<footer><div class="wrap">
-  <div class="foot-brand"><span data-er-logo="compact" data-size="26"></span><span class="er-wm" data-er-logo="word"></span></div>
-  <span>© 2026 ElectroRed AI · <a href="about.html" id="footAbout" style="text-decoration:underline"></a> · <a href="privacy.html" id="footPrivacy" style="text-decoration:underline"></a> · <a href="terms.html" id="footTerms" style="text-decoration:underline"></a> · <a href="contact.html" id="footContact" style="text-decoration:underline"></a> · <span class="mono" dir="ltr" style="font-size:12px">Electronic Engineering AI Workspace</span></span>
-  <span class="dev-credit">Developed by <b>Fertas Mohammed Redha</b></span>
-</div></footer>
+<footer id="erFooter"></footer>
 
 <script src="assets/brand.js"></script>
 <script src="assets/lang.js"></script>
+<script src="assets/projects-data.js"></script>
+<script src="assets/landing-extras.js"></script>
+<script src="assets/footer.js"></script>
 <script type="module" src="assets/analytics.js"></script>
 <script>
 // What's-new data for the landing page, rendered in both languages by the script below.
@@ -228,74 +234,30 @@
 //                                          when a "soon" feature ships, change its tag to "new" and give it a date)
 //   title / text : { ar, en }
 const UPDATES = [
-  // ----- Coming next (remove or edit freely — these are plans, not promises) -----
-
-  // ----- Released (newest first) -----
   { date: "2026-10", tag: "new",
-    title: { ar: "محاكاة تفاعلية مبسّطة داخل المحادثة", en: "Simplified interactive simulations in the chat" },
-    text:  { ar: "مقسّم الجهد، مرشحات RC، رنين RLC، المقوّمات، مكبّرات العمليات، منظّم زينر واستقطاب BJT: مخطط الدارة ومنحنيات ومنزلقات تغيّر القيم وتريك النتيجة مباشرة. محاكٍ تعليمي مبسّط (ليس SPICE أو Proteus)، فالأرقام تقريبية.",
-             en: "Voltage divider, RC filters, RLC resonance, rectifiers, op-amp stages, zener regulator and BJT bias: a schematic, plots and sliders that change the values and show the result live. A simplified teaching simulator (not SPICE or Proteus), so numbers are approximate." } },
+    title: { ar: "محاكاة تفاعلية مبسّطة داخل المحادثة", en: "Interactive circuit simulations inside the chat" },
+    text:  { ar: "مقسّم الجهد، مرشحات RC، رنين RLC، المقوّمات، مكبّرات العمليات، منظّم زينر واستقطاب BJT: مخطط الدارة ومنحنيات ومنزلقات تغيّر القيم مباشرة. محاكٍ تعليمي مبسّط (ليس SPICE أو Proteus)، فالأرقام تقريبية.",
+             en: "Voltage divider, RC filters, RLC resonance, rectifiers, op-amp stages, zener regulator and BJT bias: a schematic, plots and sliders that change the values live. A simplified teaching simulator (not SPICE or Proteus), so numbers are approximate." } },
   { date: "2026-10", tag: "new",
-    title: { ar: "اختصارات لوحة المفاتيح والسحب واللصق", en: "Keyboard shortcuts, drag & drop and paste" },
-    text:  { ar: "أفلت ملفاً في أي مكان بالصفحة، وألصق لقطة شاشة مباشرة، واضغط ? لترى كل الاختصارات: Enter للإرسال، ↑ لتعديل آخر رسالة، Ctrl+K للبحث، Esc للإيقاف وغيرها.",
-             en: "Drop a file anywhere on the page, paste a screenshot straight in, and press ? to see every shortcut: Enter to send, ↑ to edit your last message, Ctrl+K to search, Esc to stop and more." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "صفحة الاتصال", en: "The Contact page" },
-    text:  { ar: "راسل المطوّر مباشرة بالبريد الإلكتروني للأسئلة والاقتراحات والأخطاء وطلبات البيانات.",
-             en: "Email the developer directly with questions, suggestions, bug reports and data requests." } },
-  { date: "2026-10", tag: "improved",
-    title: { ar: "تعامل أفضل مع الملفات الكبيرة والتنقل", en: "Better handling of large files, and smoother navigation" },
-    text:  { ar: "ينتظر الموقع وقتاً أطول عند تحليل الصور وملفات PDF الكبيرة ويخبرك أنه ما زال يعمل. والضغط على اسم الموقع داخل التطبيق يفتح محادثة جديدة بدل الخروج للصفحة الرئيسية.",
-             en: "The site waits longer when analyzing big images and PDFs and tells you it is still working. Clicking the site name inside the app opens a new chat instead of leaving for the home page." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "سياسة الخصوصية وشروط الاستخدام", en: "Privacy Policy and Terms of Service" },
-    text:  { ar: "صفحتان تشرحان بوضوح ما الذي يُحفظ وما الذي يُرسَل لمزوّدي الذكاء الاصطناعي وكيف تحذف بياناتك.",
-             en: "Two plain-language pages explaining what is saved, what is sent to the AI providers, and how to delete your data." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "صفحة «عن المشروع»", en: "The About page" },
-    text:  { ar: "تعرّف على ElectroRed AI: لماذا بُني، وكيف يعمل، وما الذي يستطيعه وما لا يستطيعه، ومن صنعه.",
-             en: "Learn what ElectroRed AI is for, how it works, what it can and can't do, and who built it." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "هوية ElectroRed AI الجديدة", en: "The new ElectroRed AI identity" },
-    text:  { ar: "اسم وشعار وتصميم جديد بالكامل: شعار H يتوهّج بنبضة كهربائية وأنت تنتظر الرد، وزر لإيقاف التوليد، وأمثلة جاهزة للبدء.",
-             en: "A new name, logo and design: the H logo pulses with electricity while you wait for an answer, there is a Stop button, and ready-made examples to start with." } },
+    title: { ar: "ارفع ملفاتك وصورك", en: "Attach images and files" },
+    text:  { ar: "صور، PDF، TXT وCSV، وملفات Word وPowerPoint وExcel، وملفات الكود وnetlist (MATLAB وPython وC وVHDL وSPICE…). الحد الأقصى 2.5 ميجا لكل ملف. لا يفتح ملفات Proteus أو MATLAB المغلقة.",
+             en: "Images, PDF, TXT and CSV, Word, PowerPoint and Excel files, plus code and netlist files (MATLAB, Python, C, VHDL, SPICE…). Up to 2.5 MB per file. It cannot open closed Proteus or MATLAB project files." } },
   { date: "2026-10", tag: "new",
     title: { ar: "إنشاء الملفات وتصدير الردود", en: "Create files and export replies" },
     text:  { ar: "اطلب تقرير Word أو جدول Excel أو عرض PowerPoint أو ملف CSV، أو صدّر أي رد كـ Word وPDF وMarkdown. وكل كتلة كود تُحمَّل بضغطة.",
              en: "Ask for a Word report, an Excel table, a PowerPoint deck or a CSV file, or export any reply as Word, PDF or Markdown. Every code block downloads in one tap." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "ملفات الكود والـ netlist", en: "Code and netlist files" },
-    text:  { ar: "ارفع ملفات MATLAB وPython وC وAssembly وVHDL وArduino وSPICE ليقرأها ويشرحها.",
-             en: "Attach MATLAB, Python, C, Assembly, VHDL, Arduino and SPICE files for it to read and explain." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "إعدادات الحساب", en: "Account settings" },
-    text:  { ar: "غيّر اسمك وكلمة سرك من صفحة الإعدادات.",
-             en: "Change your name and password from the settings page." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "إعادة التوليد وتعديل رسائلك", en: "Regenerate replies and edit your messages" },
-    text:  { ar: "اطلب ردًّا جديدًا بضغطة، أو عدّل سؤالك وأعد الحصول على الجواب. وقيّم الردود بـ 👍 و👎.",
-             en: "Get a fresh answer in one tap, or edit your question and ask again. Rate replies with 👍 and 👎." } },
   { date: "2026-10", tag: "improved",
-    title: { ar: "مساعد أذكى وذاكرة أطول", en: "A smarter assistant with a longer memory" },
+    title: { ar: "مساعد أذكى وذاكرة محادثة أطول", en: "A smarter assistant with a longer conversation memory" },
     text:  { ar: "يتذكر محادثتك لمسافة أبعد، يعرف قدراته وحدوده، ويكيّف أسلوب الشرح مع سؤالك.",
              en: "It remembers your conversation much further back, knows its own abilities and limits, and adapts its explanations to your question." } },
   { date: "2026-10", tag: "new",
-    title: { ar: "ارفع ملفاتك", en: "Attach your files" },
-    text:  { ar: "صور، PDF، TXT وCSV، وملفات Word وPowerPoint وExcel (مع الصور المضمّنة في Word وPowerPoint).",
-             en: "Images, PDF, TXT and CSV, plus Word, PowerPoint and Excel files (including pictures embedded in Word and PowerPoint)." } },
-  { date: "2026-10", tag: "new",
-    title: { ar: "إدخال صوتي وتنظيم المحادثات", en: "Voice input and chat organising" },
-    text:  { ar: "اسأل بصوتك، وثبّت محادثاتك أو أعد تسميتها أو احذفها.",
-             en: "Ask with your voice, and pin, rename or delete your chats." } },
-
+    title: { ar: "اختصارات لوحة المفاتيح والسحب واللصق", en: "Keyboard shortcuts, drag & drop and paste" },
+    text:  { ar: "أفلت ملفاً في أي مكان بالصفحة، وألصق لقطة شاشة مباشرة، واضغط ? لترى كل الاختصارات.",
+             en: "Drop a file anywhere on the page, paste a screenshot straight in, and press ? to see every shortcut." } },
   { date: "2026-09", tag: "new",
-    title: { ar: "جرّب كضيف وسجّل بالبريد", en: "Try it as a guest, sign in with email" },
-    text:  { ar: "15 سؤالًا مجانيًا بدون حساب، وتنتقل محادثتك إلى حسابك عند التسجيل. الدخول بحساب Google أو بالبريد الإلكتروني.",
-             en: "15 free questions without an account — your conversation moves to your account when you sign up. Sign in with Google or email." } },
-  { date: "2026-09", tag: "new",
-    title: { ar: "الإطلاق الأول", en: "First release" },
-    text:  { ar: "مدرّس إلكترونيات بالعربية والإنجليزية: معادلات رياضية، ردود فورية، محادثات محفوظة، ووضع فاتح وداكن.",
-             en: "An electronics tutor in Arabic and English: rendered equations, streaming answers, saved chats, and light and dark themes." } },
+    title: { ar: "جرّب كضيف وسجّل بحساب Google أو البريد", en: "Try it as a guest, or sign in with Google or email" },
+    text:  { ar: "15 سؤالاً مجانياً بدون حساب، وتنتقل محادثتك إلى حسابك عند التسجيل.",
+             en: "15 free questions without an account; your conversation moves to your account when you sign up." } }
 ];
 
 const SVG = {
@@ -312,7 +274,7 @@ const CONTENT = {
     h1:'شريكك الذكي في <span>الإلكترونيك.</span>',
     p:"افهم الدارات، حلّل مسائلك، اكتب وافهم كود MATLAB، وجهّز تقارير المخبر — بالعربية والإنجليزية، وبشكل أسرع وأذكى.",
     pills:[["chip","محادثة ذكية"],["code","MATLAB والكود"],["img","صور وملفات"]],
-    btn1:"ابدأ الآن", btn2:"ماذا يقدّم",
+    btn1:"ابدأ مع الذكاء الاصطناعي", btn2:"استكشف الميزات",
     tk:"TOOLS", th:"ماذا تستطيع أن تفعل مع ElectroRed AI", tp:"أدوات حقيقية لطالب الإلكترونيك، مبنية على ما يعمل فعلاً اليوم.",
     tools:[["chip","تحليل الدارات","صِف الدارة أو أرفق صورتها، واحصل على تحليل خطوة بخطوة مع المعادلات والقيم."],
       ["gate","المنطق الرقمي","جبر بول، جداول الحقيقة، التبسيط، وشرح البوابات المنطقية."],
@@ -335,7 +297,7 @@ const CONTENT = {
     h1:'Your Intelligent Partner in <span>Electronics.</span>',
     p:"Understand circuits, analyze your problems, write and explain MATLAB code, and prepare lab reports — in Arabic and English, faster and smarter.",
     pills:[["chip","AI chat"],["code","MATLAB & code"],["img","Images & files"]],
-    btn1:"Start now", btn2:"See what it does",
+    btn1:"Start with AI", btn2:"Explore features",
     tk:"TOOLS", th:"What you can do with ElectroRed AI", tp:"Real tools for electronics students, built on what works today.",
     tools:[["chip","Circuit analysis","Describe a circuit or attach its photo and get a step-by-step analysis with equations and values."],
       ["gate","Digital logic","Boolean algebra, truth tables, simplification, and gate-level explanations."],
@@ -398,7 +360,7 @@ function renderUpdates(){
 function renderContent(){
   const c = CONTENT[getLang()];
   const set = (id, v) => { document.getElementById(id).textContent = v; };
-  ['navTools','navWhy','navUpdates','navAbout','footAbout','footPrivacy','footTerms','footContact','navLogin','navCta','eyebrow','btn1','btn2','tk','th','tp','fk','fh','fp','banP','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : ({tk:c.tk,th:c.th}[id])));
+  ['navTools','navWhy','navUpdates','navAbout','navLogin','navCta','eyebrow','btn1','btn2','tk','th','tp','fk','fh','fp','banP','banBtn'].forEach(id => set(id, c[id] !== undefined ? c[id] : ({tk:c.tk,th:c.th}[id])));
   document.getElementById('heroH1').innerHTML = c.h1;
   set('heroP', c.p); set('toolsNote', c.note);
   document.getElementById('banH').innerHTML = c.banH;
@@ -408,6 +370,9 @@ function renderContent(){
   c.tools.forEach(([ic, h, p]) => { const a = el('article', 'tool'); const i = el('div', 'tool-ic'); i.innerHTML = SVG[ic]; a.append(i, el('h3', '', h), el('p', '', p)); grid.appendChild(a); });
   const flist = document.getElementById('flist'); flist.innerHTML = '';
   c.features.forEach((f, i) => { const row = el('div', 'frow'); const n = el('div', 'num', String(i + 1).padStart(2, '0')); const b = el('div'); b.append(el('h3', '', f[0]), el('p', '', f[1])); row.append(n, b); flist.appendChild(row); });
+  const np = document.getElementById('navProjects'); if(np) np.textContent = getLang() === 'ar' ? 'المشاريع' : 'Projects';
+  const sub = document.getElementById('heroSub'); sub.textContent = '';
+  const ar = getLang() === 'ar', ga = document.createElement('a'), la = document.createElement('a'); ga.href = 'auth.html'; ga.textContent = ar ? 'تابع كضيف' : 'Continue as guest'; la.href = 'login.html'; la.textContent = ar ? 'تسجيل الدخول' : 'Sign in'; sub.append(ga, ' · ', la);
   renderUpdates();
   ElectroRed.applySession();
 }
