@@ -48,6 +48,7 @@
   @media (max-width:800px){ .site-nav{display:none;} .doc{padding:34px 18px 20px;} .toc ol{grid-template-columns:1fr;} }
   @media (max-width:560px){ header.site .wrap{height:62px; padding:0 14px;} .logo{font-size:15px;} .head-actions{gap:6px;} .cta{padding:8px 12px; font-size:13px;} .lang-btn{padding:6px 10px;} .theme-btn{width:34px; height:34px;} }
 </style>
+<link rel="stylesheet" href="assets/doc-pages.css">
 </head>
 <body>
 <header class="site">
@@ -69,13 +70,11 @@
   <nav class="toc" aria-label="Contents"><b id="tocT"></b><ol id="toc"></ol></nav>
   <div id="sections"></div>
 </main>
-<footer><div class="wrap">
-  <div class="foot-brand"><span data-er-logo="compact" data-size="26"></span><span class="er-wm" data-er-logo="word"></span></div>
-  <span>© 2026 ElectroRed AI · <a href="about.html" id="fAbout"></a> · <a href="privacy.html" id="fPrivacy"></a> · <a href="terms.html" id="fTerms"></a> · <a href="contact.html" id="fContact"></a></span>
-  <span class="dev-credit">Developed by <b>Fertas Mohammed Redha</b></span>
-</div></footer>
+<footer id="erFooter"></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/lang.js"></script>
+<script src="assets/footer.js"></script>
+<script src="assets/doc-pages.js"></script>
 <script type="module" src="assets/analytics.js"></script>
 <script>
 const COMMON = {
