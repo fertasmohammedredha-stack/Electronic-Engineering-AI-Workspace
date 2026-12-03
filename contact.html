@@ -53,6 +53,7 @@
   .mailbtns{display:flex; gap:10px; flex-wrap:wrap;}
   .mailbtns .btn-primary, .mailbtns .btn-ghost{padding:10px 18px; font-size:14px;}
 </style>
+<link rel="stylesheet" href="assets/doc-pages.css">
 </head>
 <body>
 <header class="site">
@@ -66,23 +67,35 @@
     </div>
   </div>
 </header>
-<main class="doc">
+<main class="doc er-contact">
   <div class="kicker">CONTACT</div>
   <h1 id="h1"></h1>
   <p class="intro" id="intro"></p>
-  <div class="mailcard">
-    <div><div class="lbl" id="lbl"></div><div class="addr" id="addr">fertasmohammedredha@gmail.com</div></div>
-    <div class="mailbtns"><a class="btn-primary" id="mailBtn" href="mailto:fertasmohammedredha@gmail.com"></a><button class="btn-ghost" id="copyBtn" type="button"></button></div>
-  </div>
-  <div id="sections"></div>
+  <section class="er-formcard" aria-labelledby="fTitle">
+    <h2 id="fTitle"></h2><p class="sub" id="fSub"></p>
+    <form id="cForm" novalidate>
+      <div class="er-field" data-f="name"><label for="cName"><span data-t="name"></span> <i aria-hidden="true">*</i></label><input id="cName" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="eName"><div class="msg" id="eName" role="alert"></div></div>
+      <div class="er-field" data-f="email"><label for="cEmail"><span data-t="email"></span> <i aria-hidden="true">*</i></label><input id="cEmail" name="email" type="email" autocomplete="email" maxlength="120" required aria-describedby="eEmail"><div class="msg" id="eEmail" role="alert"></div></div>
+      <div class="er-field" data-f="topic"><label for="cTopic"><span data-t="topic"></span></label><select id="cTopic" name="topic"></select></div>
+      <div class="er-field" data-f="message"><label for="cMsg"><span data-t="message"></span> <i aria-hidden="true">*</i></label><textarea id="cMsg" name="message" maxlength="2000" required aria-describedby="eMsg"></textarea><div class="count" id="cCount" aria-hidden="true">0 / 2000</div><div class="msg" id="eMsg" role="alert"></div></div>
+      <div class="er-form-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span id="fNote"></span></div>
+      <div class="er-form-actions"><button class="btn-primary" id="fSend" type="submit"></button><button class="btn-ghost" id="fCopy" type="button"></button></div>
+      <div id="fStatus" class="er-status" role="status" hidden></div>
+    </form>
+  </section>
+  <aside class="er-contact-side">
+    <div class="mailcard">
+      <div><div class="lbl" id="lbl"></div><div class="addr" id="addr">fertasmohammedredha@gmail.com</div></div>
+      <div class="mailbtns"><a class="btn-primary" id="mailBtn" href="mailto:fertasmohammedredha@gmail.com"></a><button class="btn-ghost" id="copyBtn" type="button"></button></div>
+    </div>
+    <div id="sections"></div>
+  </aside>
 </main>
-<footer><div class="wrap">
-  <div class="foot-brand"><span data-er-logo="compact" data-size="26"></span><span class="er-wm" data-er-logo="word"></span></div>
-  <span>© 2026 ElectroRed AI · <a href="about.html" id="fAbout"></a> · <a href="privacy.html" id="fPrivacy"></a> · <a href="terms.html" id="fTerms"></a> · <a href="contact.html" id="fContact"></a></span>
-  <span class="dev-credit">Developed by <b>Fertas Mohammed Redha</b></span>
-</div></footer>
+<footer id="erFooter"></footer>
 <script src="assets/brand.js"></script>
 <script src="assets/lang.js"></script>
+<script src="assets/footer.js"></script>
+<script src="assets/contact-form.js"></script>
 <script type="module" src="assets/analytics.js"></script>
 <script>
 const EMAIL = "fertasmohammedredha@gmail.com";
