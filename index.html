@@ -71,20 +71,6 @@
   .frow h3{font-size:17px; margin-bottom:5px;} .frow p{font-size:14px; color:var(--ink-soft);}
 
   .updates{padding:30px 0 70px;}
-  .up-soon{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-bottom:12px;}
-  .up-soon-card{border:1px dashed color-mix(in srgb, var(--red) 55%, var(--line-strong)); border-radius:14px; padding:16px 18px 15px; background:color-mix(in srgb, var(--surface) 70%, transparent);}
-  .up-soon-card h3{font-size:16px; margin:9px 0 4px;} .up-soon-card p{font-size:14px; color:var(--ink-soft);}
-  .up-month{font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin:34px 0 16px;}
-  .timeline{position:relative; padding-inline-start:32px;}
-  .timeline::before{content:""; position:absolute; inset-inline-start:7px; top:8px; bottom:14px; width:2px; background:linear-gradient(var(--er-red), var(--er-blue) 70%, transparent);}
-  .up-item{position:relative; padding:0 0 26px;}
-  .up-item::before{content:""; position:absolute; inset-inline-start:-32px; top:4px; width:16px; height:16px; border-radius:50%; background:var(--bg); border:3px solid var(--er-blue); box-sizing:border-box;}
-  .up-item:first-child::before{border-color:var(--er-red);}
-  .up-item h3{font-size:17px; margin:7px 0 4px;} .up-item p{font-size:14.5px; color:var(--ink-soft); max-width:62ch;}
-  .tag{display:inline-block; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase; padding:2px 8px; border-radius:5px; border:1px solid var(--line-strong);}
-  .tag.new{color:var(--ok); border-color:color-mix(in srgb, var(--ok) 55%, transparent);}
-  .tag.improved{color:var(--cyan); border-color:color-mix(in srgb, var(--cyan) 55%, transparent);}
-  .tag.soon{color:var(--ink-soft); border-style:dashed;}
 
   .banner{position:relative; overflow:hidden; border:1px solid var(--line-strong); border-radius:20px; padding:38px 28px; text-align:center; background:linear-gradient(120deg, color-mix(in srgb, var(--surface) 86%, var(--er-red)), var(--surface) 50%, color-mix(in srgb, var(--surface) 84%, var(--er-blue)));}
   .banner h2{font-size:clamp(24px,3.4vw,34px); margin-bottom:8px;} .banner h2 em{font-style:normal; color:var(--cyan);} .banner h2 strong{color:var(--red);}
@@ -115,7 +101,7 @@
   <div class="wrap">
     <a class="logo" href="index.html" data-er-logo="full" aria-label="ElectroRed AI"></a>
     <nav class="site-nav" aria-label="Primary">
-      <a href="#tools" id="navTools"></a><a href="#features" id="navWhy"></a><a href="#projects" id="navProjects">Projects</a><a href="#updates" id="navUpdates"></a><a href="about.html" id="navAbout"></a>
+      <a href="#tools" id="navTools"></a><a href="#projects" id="navProjects">Projects</a><a href="#features" id="navWhy"></a><a href="#updates" id="navUpdates"></a><a href="about.html" id="navAbout"></a>
     </nav>
     <div class="head-actions">
       <button class="theme-btn" id="themeToggle" type="button" aria-label="Theme">🌙</button>
@@ -168,6 +154,8 @@
   </div>
 </section>
 
+<div id="erAbout"></div>
+
 <section class="block" id="tools">
   <div class="wrap">
     <div class="section-head"><div class="kicker" id="tk"></div><h2 id="th"></h2><p id="tp"></p></div>
@@ -176,7 +164,7 @@
   </div>
 </section>
 
-<div id="erTop"></div>
+<div id="erProjects"></div>
 
 <section class="block" id="features">
   <div class="wrap">
@@ -188,15 +176,12 @@
 <section class="block updates" id="updates">
   <div class="wrap">
     <div class="section-head"><div class="kicker" id="uk"></div><h2 id="uh"></h2><p id="up"></p></div>
-    <div id="upSoonWrap">
-      <div class="up-month" id="upSoonLabel"></div>
-      <div class="up-soon" id="upSoon"></div>
+    <div class="up-groups">
+      <div class="up-group" id="available"><h3 class="up-gh" id="upNowH"></h3><div class="acc" id="upNowList"></div></div>
+      <div class="up-group" id="soon"><h3 class="up-gh soon" id="upSoonH"></h3><div class="acc" id="upSoonList"></div></div>
     </div>
-    <div id="upTimeline"></div>
   </div>
 </section>
-
-<div id="erBottom"></div>
 
 <section class="block" style="padding-top:0">
   <div class="wrap">
@@ -220,36 +205,53 @@
 <script>
 // What's-new data for the landing page, rendered in both languages by the script below.
 //
-// TO ANNOUNCE A NEW FEATURE: add ONE object at the TOP of the released list (newest first) — nothing else to edit.
-//   date : "YYYY-MM"          (entries with the same month are grouped together)
-//   tag  : "new" | "improved" | "soon"    ("soon" entries appear in the "Coming next" box instead of the timeline;
-//                                          when a "soon" feature ships, change its tag to "new" and give it a date)
-//   title / text : { ar, en }
+// TO ANNOUNCE A NEW FEATURE: add ONE object to the released part of the list — nothing else to edit.
+//   tag  : "new" | "improved" | "soon"   ("soon" = planned: shown under "Coming soon"; when it ships, change its tag to "new"
+//                                         and move it up among the released items). No dates are shown.
+//   title / text : { ar, en }   (title = the heading people see; text = the explanation shown when they tap it)
 const UPDATES = [
-  { date: "2026-10", tag: "new",
+  { tag: "new",
     title: { ar: "محاكاة تفاعلية مبسّطة داخل المحادثة", en: "Interactive circuit simulations inside the chat" },
     text:  { ar: "مقسّم الجهد، مرشحات RC، رنين RLC، المقوّمات، مكبّرات العمليات، منظّم زينر واستقطاب BJT: مخطط الدارة ومنحنيات ومنزلقات تغيّر القيم مباشرة. محاكٍ تعليمي مبسّط (ليس SPICE أو Proteus)، فالأرقام تقريبية.",
              en: "Voltage divider, RC filters, RLC resonance, rectifiers, op-amp stages, zener regulator and BJT bias: a schematic, plots and sliders that change the values live. A simplified teaching simulator (not SPICE or Proteus), so numbers are approximate." } },
-  { date: "2026-10", tag: "new",
+  { tag: "new",
     title: { ar: "ارفع ملفاتك وصورك", en: "Attach images and files" },
     text:  { ar: "صور، PDF، TXT وCSV، وملفات Word وPowerPoint وExcel، وملفات الكود وnetlist (MATLAB وPython وC وVHDL وSPICE…). الحد الأقصى 2.5 ميجا لكل ملف. لا يفتح ملفات Proteus أو MATLAB المغلقة.",
              en: "Images, PDF, TXT and CSV, Word, PowerPoint and Excel files, plus code and netlist files (MATLAB, Python, C, VHDL, SPICE…). Up to 2.5 MB per file. It cannot open closed Proteus or MATLAB project files." } },
-  { date: "2026-10", tag: "new",
+  { tag: "new",
     title: { ar: "إنشاء الملفات وتصدير الردود", en: "Create files and export replies" },
     text:  { ar: "اطلب تقرير Word أو جدول Excel أو عرض PowerPoint أو ملف CSV، أو صدّر أي رد كـ Word وPDF وMarkdown. وكل كتلة كود تُحمَّل بضغطة.",
              en: "Ask for a Word report, an Excel table, a PowerPoint deck or a CSV file, or export any reply as Word, PDF or Markdown. Every code block downloads in one tap." } },
-  { date: "2026-10", tag: "improved",
+  { tag: "improved",
     title: { ar: "مساعد أذكى وذاكرة محادثة أطول", en: "A smarter assistant with a longer conversation memory" },
     text:  { ar: "يتذكر محادثتك لمسافة أبعد، يعرف قدراته وحدوده، ويكيّف أسلوب الشرح مع سؤالك.",
              en: "It remembers your conversation much further back, knows its own abilities and limits, and adapts its explanations to your question." } },
-  { date: "2026-10", tag: "new",
+  { tag: "new",
     title: { ar: "اختصارات لوحة المفاتيح والسحب واللصق", en: "Keyboard shortcuts, drag & drop and paste" },
     text:  { ar: "أفلت ملفاً في أي مكان بالصفحة، وألصق لقطة شاشة مباشرة، واضغط ? لترى كل الاختصارات.",
              en: "Drop a file anywhere on the page, paste a screenshot straight in, and press ? to see every shortcut." } },
-  { date: "2026-09", tag: "new",
+  { tag: "new",
     title: { ar: "جرّب كضيف وسجّل بحساب Google أو البريد", en: "Try it as a guest, or sign in with Google or email" },
     text:  { ar: "15 سؤالاً مجانياً بدون حساب، وتنتقل محادثتك إلى حسابك عند التسجيل.",
-             en: "15 free questions without an account; your conversation moves to your account when you sign up." } }
+             en: "15 free questions without an account; your conversation moves to your account when you sign up." } },
+  { tag: "soon",
+    title: { ar: "تطبيق أندرويد أصلي", en: "Native Android app" },
+    text:  { ar: "تطبيق أندرويد مخصّص يتجاوز نسخة الويب القابلة للتثبيت.", en: "A dedicated Android app, beyond today’s installable web version." } },
+  { tag: "soon",
+    title: { ar: "مكتبة مشاريع إلكترونيك عامة", en: "Public electronics project library" },
+    text:  { ar: "تصفّح مشاريع محفوظة على الإنترنت بدل العيّنات الثابتة الحالية.", en: "Browse projects stored online, instead of today’s static samples." } },
+  { tag: "soon",
+    title: { ar: "مشاركة محادثات الذكاء الاصطناعي", en: "Shareable AI conversations" },
+    text:  { ar: "روابط لعرض محادثة أو التعاون عليها عند تسجيل الدخول.", en: "Links to view a conversation, or to collaborate on it when signed in." } },
+  { tag: "soon",
+    title: { ar: "مشاريع من إنجاز المجتمع", en: "Community-created projects" },
+    text:  { ar: "مشاريع تعليمية يرسلها المستخدمون مع مراجعتها.", en: "Educational projects submitted by users, with moderation." } },
+  { tag: "soon",
+    title: { ar: "محاكاة موسّعة", en: "Expanded simulation" },
+    text:  { ar: "دارات أكثر في المحاكي التعليمي المدمج.", en: "More circuit types in the built-in teaching simulator." } },
+  { tag: "soon",
+    title: { ar: "موارد جامعية", en: "University resources" },
+    text:  { ar: "جامعات ومكتبات رقمية وروابط دراسة منتقاة.", en: "Curated universities, digital libraries and study links." } }
 ];
 
 const SVG = {
@@ -281,7 +283,7 @@ const CONTENT = {
       ["رفع الصور والملفات","صوّر مخطط دارة أو مسألة مكتوبة بخط اليد، أو ارفع PDF وWord وPowerPoint وExcel، ويحللها لك مباشرة."],
       ["مصمَّم لطالب الإلكترونيك الجزائري","يشرح بالعربية والفرنسية والإنجليزية، بأسلوب يخدم الامتحانات والتمارين."],
       ["يتذكّر محادثتك","تابع بأسئلة مثل «اشرح الخطوة 3» أو «حلّها بالإنجليزي» ويفهم قصدك من سياق المحادثة."]],
-    uk:"WHAT'S NEW", uh:"الجديد في ElectroRed AI", up:"كل ميزة جديدة نضيفها تظهر هنا، لتعرف ما الذي تغيّر وما القادم.",
+    uk:"WHAT'S NEW", uh:"الجديد في ElectroRed AI", up:"اضغط على أي عنوان لقراءة التفاصيل.", nowH:"متاح الآن", soonH:"قريبًا",
     banH:'إلكترونيات <em>أذكى.</em> مستقبل <strong>أسطع.</strong>', banP:"ابدأ بدون حساب: جرّب 15 سؤالاً مجاناً كزائر.", banBtn:"ابدأ الآن",
     newLabel:"جديد", soonLabel:"قريبًا", tagNew:"جديد", tagImproved:"تحسين", tagSoon:"قريبًا"},
   en:{ navTools:"Tools", navWhy:"Why us", navUpdates:"What's new", navAbout:"About", footAbout:"About", footPrivacy:"Privacy", footTerms:"Terms", footContact:"Contact", navLogin:"Login", navCta:"Get started",
@@ -304,46 +306,28 @@ const CONTENT = {
       ["Upload images & files","Photograph a circuit or a handwritten problem, or attach a PDF, Word, PowerPoint or Excel file, for instant analysis."],
       ["Designed for Algerian electronics students","Explains in Arabic, French and English, with an exam- and exercise-oriented approach."],
       ["Remembers your conversation","Follow up with “explain step 3” or “solve it in English” — it understands from the context."]],
-    uk:"WHAT'S NEW", uh:"What's new in ElectroRed AI", up:"Every feature we add shows up here, so you can see what changed and what's coming.",
+    uk:"WHAT'S NEW", uh:"What's new in ElectroRed AI", up:"Tap any title to read the details.", nowH:"Available now", soonH:"Coming soon",
     banH:'Smarter <em>Electronics.</em> Brighter <strong>Future.</strong>', banP:"No account needed: try 15 free questions as a guest.", banBtn:"Start now",
     newLabel:"New", soonLabel:"Coming next", tagNew:"New", tagImproved:"Improved", tagSoon:"Soon"}
 };
 const el = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text !== undefined) n.textContent = text; return n; };
 
-function monthLabel(ym){
-  try { return new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-DZ-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }).format(new Date(ym + '-01T12:00:00')); }
-  catch(e){ return ym; }
-}
-
-// Builds the "what's new" timeline + the hero pill from the UPDATES list above (newest first).
 function renderUpdates(){
   const lang = getLang(), c = CONTENT[lang];
-  const tagText = { new: c.tagNew, improved: c.tagImproved, soon: c.tagSoon };
-  const soon = UPDATES.filter(u => u.tag === 'soon');
-  const done = UPDATES.filter(u => u.tag !== 'soon');
   document.getElementById('uk').textContent = c.uk;
   document.getElementById('uh').textContent = c.uh;
   document.getElementById('up').textContent = c.up;
-  document.getElementById('upSoonWrap').hidden = !soon.length;
-  document.getElementById('upSoonLabel').textContent = c.soonLabel;
-  const soonBox = document.getElementById('upSoon'); soonBox.innerHTML = '';
-  soon.forEach(u => {
-    const card = el('div', 'up-soon-card');
-    card.append(el('span', 'tag soon', tagText.soon), el('h3', '', u.title[lang]), el('p', '', u.text[lang]));
-    soonBox.appendChild(card);
-  });
-  const box = document.getElementById('upTimeline'); box.innerHTML = '';
-  let lastMonth = null, line = null;
-  done.forEach(u => {
-    if(u.date !== lastMonth){
-      lastMonth = u.date;
-      box.appendChild(el('div', 'up-month', monthLabel(u.date)));
-      line = el('div', 'timeline'); box.appendChild(line);
-    }
-    const item = el('div', 'up-item');
-    item.append(el('span', 'tag ' + u.tag, tagText[u.tag]), el('h3', '', u.title[lang]), el('p', '', u.text[lang]));
-    line.appendChild(item);
-  });
+  document.getElementById('upNowH').textContent = c.nowH;
+  document.getElementById('upSoonH').textContent = c.soonH;
+  const fill = (id, list) => {
+    const box = document.getElementById(id); box.innerHTML = '';
+    list.forEach(u => {
+      const d = el('details', 'acc-item'), sm = el('summary', '', u.title[lang]);
+      d.append(sm, el('p', '', u.text[lang])); box.appendChild(d);
+    });
+  };
+  fill('upNowList', UPDATES.filter(u => u.tag !== 'soon'));
+  fill('upSoonList', UPDATES.filter(u => u.tag === 'soon'));
 }
 
 function renderContent(){
