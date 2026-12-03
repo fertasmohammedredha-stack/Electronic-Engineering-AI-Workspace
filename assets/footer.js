@@ -4,13 +4,13 @@
     en:{ desc:'An AI workspace for electronics students: circuits, logic, MATLAB, simulations and reports.',
       product:'Product', company:'Company', legal:'Legal',
       links:{ product:[['Features','index.html#tools'],["What's new",'index.html#updates'],['Projects','index.html#projects'],['Coming soon','index.html#soon'],['Open the app','auth.html']],
-        company:[['About','about.html'],['Contact','contact.html'],['Resources','index.html#resources']],
+        company:[['About','about.html'],['Contact','contact.html']],
         legal:[['Privacy Policy','privacy.html'],['Terms of Service','terms.html']] },
       rights:'© 2026 ElectroRed AI. All rights reserved.', dev:'Developed by' },
     ar:{ desc:'مساحة عمل بالذكاء الاصطناعي لطلبة الإلكترونيك: دارات، منطق رقمي، MATLAB، محاكاة وتقارير.',
       product:'المنتج', company:'المشروع', legal:'قانوني',
       links:{ product:[['الميزات','index.html#tools'],['الجديد','index.html#updates'],['المشاريع','index.html#projects'],['قريباً','index.html#soon'],['افتح التطبيق','auth.html']],
-        company:[['عن المشروع','about.html'],['اتصل بنا','contact.html'],['الموارد','index.html#resources']],
+        company:[['عن المشروع','about.html'],['اتصل بنا','contact.html']],
         legal:[['سياسة الخصوصية','privacy.html'],['شروط الاستخدام','terms.html']] },
       rights:'© 2026 ElectroRed AI. All rights reserved.', dev:'Developed by' }
   };
