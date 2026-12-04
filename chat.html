@@ -636,6 +636,10 @@ function openChat(chatId, keepDom = false){
 // $$...$$ equations before KaTeX ever sees them. So: pull every math span out
 // into a placeholder, run Markdown on the rest, then put the math back and
 // render it with KaTeX directly.
+// While an answer streams, the whole text is re-rendered for every chunk. These caches make each distinct formula and each
+// distinct code block cost its KaTeX / highlight.js work only once (the produced HTML is identical).
+const KATEX_CACHE = new Map(), HLJS_CACHE = new Map();
+function cacheSet(map, key, value, max){ if(map.size >= max) map.delete(map.keys().next().value); map.set(key, value); }
 function renderBotContent(el, text){
   const math = [];
   const stash = (tex, display) => { math.push({ tex, display }); return `@@MATH${math.length - 1}@@`; };
@@ -657,7 +661,9 @@ function renderBotContent(el, text){
   html = html.replace(/@@MATH(\d+)@@/g, (_, i) => {
     const { tex, display } = math[+i];
     if(!window.katex) return escapeHtml(tex);
-    try { return katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false }); }
+    const ck = (display ? 'D' : 'I') + tex;
+    let out = KATEX_CACHE.get(ck); if(out !== undefined) return out;
+    try { out = katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false }); cacheSet(KATEX_CACHE, ck, out, 800); return out; }
     catch(e){ return escapeHtml(tex); }
   });
   html = html.replace(/<p>\s*(@@SIM(?:\d+|WAIT)@@)\s*<\/p>/g, '$1')
@@ -666,8 +672,21 @@ function renderBotContent(el, text){
   html = html.replace(/<p>\s*(@@FILE(?:\d+|WAIT)@@)\s*<\/p>/g, '$1')
              .replace(/@@FILE(\d+)@@/g, '<span class="file-slot" data-i="$1"></span>')
              .replace(/@@FILEWAIT@@/g, '<span class="file-slot" data-wait="1"></span>');
-  el.innerHTML = html;
-  if(window.hljs) el.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+  // Reconcile instead of replacing the whole bubble: top-level blocks whose HTML did not change since the last render are kept
+  // as they are (already highlighted, KaTeX laid out), and only the changed tail is rebuilt. Rebuilding a 15,000-px answer for
+  // every chunk is what froze phones. Blocks holding a simulation/file slot are always rebuilt (their cards come from caches).
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const fresh = [...tmp.children]; let keep = 0;
+  while(keep < fresh.length && keep < el.children.length && el.children[keep]._h === fresh[keep].outerHTML && !fresh[keep].querySelector('.sim-slot,.file-slot')) keep++;
+  while(el.children.length > keep) el.lastElementChild.remove();
+  for(let i = keep; i < fresh.length; i++){ fresh[i]._h = fresh[i].outerHTML; el.appendChild(fresh[i]); }
+  if(!fresh.length && !el.children.length) el.textContent = '';
+  if(window.hljs) el.querySelectorAll('pre code').forEach(block => {
+    if(block.dataset.highlighted) return;
+    const hk = block.className + '\u0000' + block.textContent, hit = HLJS_CACHE.get(hk);
+    if(hit){ block.innerHTML = hit.html; block.className = hit.cls; block.dataset.highlighted = 'yes'; return; }
+    hljs.highlightElement(block); cacheSet(HLJS_CACHE, hk, { html: block.innerHTML, cls: block.className }, 300);
+  });
   el.querySelectorAll('.file-slot').forEach(slot => slot.replaceWith(slot.dataset.wait ? makePendingCard() : makeFileCard(files[+slot.dataset.i])));
   // The simulator widgets are kept per bubble, so re-rendering while the answer streams does not reset the sliders.
   const simCache = el._simCache || (el._simCache = new Map());
@@ -996,8 +1015,7 @@ function showAttachmentPreview(){
 const TEXT_FILE_RE = /\.(txt|csv|tsv|md|json|xml|ya?ml|ini|log|tex|m|mdl|py|c|h|cpp|cc|hpp|ino|asm|s|v|sv|vhd|vhdl|cir|sp|net|lib|sub|asc|kicad_sch|kicad_pcb|js|ts|java|html|css)$/i;
 // Closed project formats can't be read from the browser — say so clearly instead of failing silently.
 const CLOSED_FORMAT_RE = /\.(pdsprj|pdsclip|dsn|opj|ms\d+|msm|pkt|pka|slx|mlx|dwg)$/i;
-const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024; // Phase 1: client-side check for every file type (server enforcement = Phase 2)
-const MAX_PDF_BYTES = 2.5 * 1024 * 1024; // Vercel rejects request bodies over ~4.5 MB and base64 adds a third
+const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024; // per file, every type. Client-side only; server enforcement is Phase 2. (Vercel rejects bodies over ~4.5 MB and base64 adds a third.)
 const readAsDataURL = file => new Promise((resolve, reject) => {
   const r = new FileReader();
   r.onload = () => resolve(r.result);
@@ -1096,7 +1114,14 @@ async function attachFile(file){
       : "This is a closed project format (Proteus / Multisim / Packet Tracer / Simulink…) that can't be read directly.\nExport it as a PDF or an image, or as a text file (a .cir netlist or .m code), then attach that.");
     return;
   }
-  if(file.size > MAX_UPLOAD_BYTES){ if(window.erUploadError) window.erUploadError(file, MAX_UPLOAD_BYTES); else alert((getLang()==='ar' ? 'الملف كبير (الحد 2.5 ميجا).' : 'File too large (2.5 MB max).')); return; }
+  // Size gate: runs first, on the File object's metadata only. A file over the limit is never read (no FileReader, arrayBuffer, text(),
+  // slice(), base64) and nothing about it is sent anywhere. It is not added to the attachment queue; the previous attachment, if any, stays.
+  if(file.size > MAX_UPLOAD_BYTES){
+    if(window.erUploadError) window.erUploadError(file, MAX_UPLOAD_BYTES);
+    else alert(tr('uploadTooBigTitle') + ': ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB, max ' + (MAX_UPLOAD_BYTES / 1048576) + ' MB)');
+    return;
+  }
+  document.getElementById('erUploadError')?.remove();
   const isImage = file.type.startsWith('image/');
   const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
   const isText = file.type.startsWith('text/') || TEXT_FILE_RE.test(file.name);
@@ -1105,7 +1130,6 @@ async function attachFile(file){
   const isPptx = /\.pptx$/i.test(file.name);
 
   if(isDocx || isXlsx || isPptx){
-    if(file.size > 8 * 1024 * 1024){ alert(getLang()==='ar' ? 'حجم الملف كبير (حد 8 ميجا).' : 'File too large (8MB max).'); return; }
     document.getElementById('imagePreview').classList.remove('hidden');
     document.getElementById('previewImg').style.display = 'none';
     const nameEl = document.getElementById('previewName');
@@ -1133,7 +1157,6 @@ async function attachFile(file){
       alert(getLang()==='ar' ? 'تعذرت قراءة الصورة (جرّب JPG أو PNG).' : "Couldn't read this image (try JPG or PNG).");
     }
   } else if(isPdf){
-    if(file.size > MAX_PDF_BYTES){ alert(getLang()==='ar' ? 'حجم PDF كبير (الحد 2.5 ميجا).' : 'PDF too large (2.5MB max).'); return; }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
     if(!head.includes('%PDF-')){ alert(getLang()==='ar' ? 'هذا الملف ليس PDF صالحاً (قد يكون تالفاً أو بصيغة أخرى مُسمّاة .pdf).' : "This isn't a valid PDF (it may be damaged, or another format renamed to .pdf)."); return; }
@@ -1459,6 +1482,18 @@ async function runTurn({ text, attachment, history, showUser, oldBot = null, onA
     const decoder = new TextDecoder();
     const expectEnd = res.headers.get('x-er-end') === '1';   // newer servers end every finished answer with an invisible mark
     let full = '';
+    // Re-rendering the whole answer for every network chunk froze phones. Render at most every ~110 ms (longer when a render is
+    // slow), always once more at the end, and only follow the bottom while the reader is already at the bottom.
+    const sc = document.getElementById('chatScroll');
+    const nearBottom = () => sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160;
+    let renderedLen = -1, lastRender = 0, renderCost = 0, renderTimer = null, firstRender = true;
+    const flushRender = () => {
+      renderTimer = null; if(renderedLen === full.length) return;
+      const follow = firstRender || nearBottom(); firstRender = false;
+      const t0 = performance.now(); renderBotContent(botBubble, full); renderedLen = full.length;
+      lastRender = performance.now(); renderCost = lastRender - t0;
+      if(follow) sc.scrollTop = sc.scrollHeight;
+    };
     while(true){
       let chunk;
       try { chunk = await reader.read(); }
@@ -1467,9 +1502,12 @@ async function runTurn({ text, attachment, history, showUser, oldBot = null, onA
       clearTimeout(stallTimer); clearTimeout(hintTimer); gotFirst = true;
       if(done) break;
       full += decoder.decode(value, { stream: true });
-      renderBotContent(botBubble, full);
-      document.getElementById('chatScroll').scrollTop = 999999;
+      const wait = lastRender + Math.max(110, renderCost * 3) - performance.now();
+      if(wait <= 0){ if(renderTimer){ clearTimeout(renderTimer); } flushRender(); }
+      else if(!renderTimer) botBubble._rt = renderTimer = setTimeout(flushRender, wait);
     }
+    if(renderTimer){ clearTimeout(renderTimer); renderTimer = null; }
+    flushRender();
     if(stopRequested === 'discard' || (stopped && !full.trim())) throw Object.assign(new Error('stopped'), { stopped: true });
     const END_MARK = '\u2060\u2063\u2060', sawEnd = full.includes(END_MARK);
     full = full.split(END_MARK).join('');
@@ -1519,6 +1557,7 @@ async function runTurn({ text, attachment, history, showUser, oldBot = null, onA
     trackEvent(stopped ? 'generation_stopped' : 'ai_response_success');
     ok = true;
   } catch(e){
+    if(botBubble) clearTimeout(botBubble._rt);   // a queued streaming render must not paint over the error below
     if(e.stopped || (stopRequested && e.name === 'AbortError')){
       // The student stopped it before any text arrived (or left the chat): no error, no leftovers.
       if(botBubble) botBubble.remove();
