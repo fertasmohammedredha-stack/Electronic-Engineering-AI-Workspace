@@ -1,5 +1,6 @@
 /* ElectroRed AI — chat polish (Phase 1, round 2). Pure presentation: overrides styles.css / chat.html inline CSS, no logic. */
-.chat-scroll{scroll-behavior:smooth}
+/* (no scroll-behavior:smooth here: the chat pins itself to the bottom from script, and animating that fights the reader's finger) */
+.chat-scroll{overscroll-behavior-y:contain}
 .chat-inner{max-width:800px; gap:22px}
 @keyframes erIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
 .chat-inner > .bubble, .chat-inner > .msg-actions{animation:erIn .22s ease-out both}
@@ -27,7 +28,7 @@ html[dir="rtl"] .bubble.bot blockquote{border-radius:10px 0 0 10px}
 .bubble.bot .katex-display{margin:14px 0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:color-mix(in srgb,var(--bg-2) 70%,transparent); text-align:center}
 .bubble.bot .katex{font-size:1.08em}
 /* code blocks: header bar with language label + actions */
-.bubble.bot pre{margin:4px 0 14px; padding:42px 16px 14px; border-radius:12px; border:1px solid var(--line-strong); background:#060E1A; font-size:13.5px; line-height:1.6; box-shadow:0 10px 24px -18px #000}
+.bubble.bot pre{margin:4px 0 14px; padding:42px 16px 14px; border-radius:12px; border:1px solid var(--line-strong); background:#060E1A; font-size:13.5px; line-height:1.6; }
 .bubble.bot pre::before{content:""; position:absolute; inset:0 0 auto 0; height:34px; border-radius:11px 11px 0 0; background:color-mix(in srgb,#fff 5%,#060E1A); border-bottom:1px solid var(--line)}
 .bubble.bot pre .code-tools{top:4px; inset-inline-end:8px; z-index:1}
 .bubble.bot pre .code-tools span{color:#9BAFC5; font-size:11.5px}
@@ -82,7 +83,7 @@ html[dir="rtl"] .composer-inner{padding:8px 12px 8px 8px}
   .chat-inner{gap:18px}
 }
 @media (max-width:380px){ .composer-actions{gap:0} .icon-round{width:36px; height:36px} }
-@media (prefers-reduced-motion:reduce){.chat-inner > *, .image-preview{animation:none !important} .cursor-blink{animation:none} .chat-scroll{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.chat-inner > *, .image-preview{animation:none !important} .cursor-blink{animation:none}}
 
 .action-btn{display:inline-grid; place-items:center; min-width:30px; height:30px; border-radius:8px}
 .action-btn .er-ic,.code-tools .er-ic{width:15px; height:15px; margin:0; vertical-align:middle}
@@ -90,3 +91,9 @@ html[dir="rtl"] .composer-inner{padding:8px 12px 8px 8px}
 .code-tools button span{margin:0 !important; font:500 12px Inter,system-ui,sans-serif; color:inherit; text-transform:none; letter-spacing:0}
 .action-btn.active{color:var(--cyan)} .action-btn.copied{color:var(--ok)}
 .action-btn:focus-visible{outline:2px solid var(--cyan); outline-offset:1px}
+
+/* scroll performance: horizontal scrollers inside the vertical chat must not chain or fight the vertical scroll, and a long
+   reply is its own layout/paint scope so streaming into it does not re-layout the whole page */
+.bubble.bot .katex-display,.bubble.bot pre code,.bubble.bot table{overscroll-behavior-x:contain}
+.bubble.bot .katex-display,.bubble.bot pre code{touch-action:pan-x pan-y}
+.chat-app .bubble.bot{contain:layout style}
