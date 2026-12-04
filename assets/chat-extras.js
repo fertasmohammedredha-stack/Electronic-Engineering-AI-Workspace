@@ -26,17 +26,17 @@
   }
 
   /* ---- Upload error banner + size note ---- */
+  const fill = (str, o) => str.replace(/\{(\w+)\}/g, (m, k) => (o[k] !== undefined ? o[k] : m));
   window.erUploadError = function(file, maxBytes){
     const host = document.querySelector('.composer'); if(!host) return;
     let n = $('erUploadError'); if(n) n.remove();
     n = mk('div', 'er-upload-error'); n.id = 'erUploadError'; n.setAttribute('role', 'alert');
-    const mb = (file.size / 1048576).toFixed(1), max = (maxBytes / 1048576).toFixed(1);
-    const body = mk('div'); body.append(mk('b', '', L('الملف أكبر من الحد المسموح', 'File is too large')),
-      mk('span', '', L(`«${file.name}» حجمه ${mb} ميجا. الحد الأقصى ${max} ميجا لكل ملف. اضغطه أو قسّمه ثم أعد المحاولة.`, `“${file.name}” is ${mb} MB. The limit is ${max} MB per file. Compress or split it, then try again.`)));
+    const body = mk('div'); body.append(mk('b', '', tr('uploadTooBigTitle')),
+      mk('span', '', fill(tr('uploadTooBigBody'), { name: file.name, size: (file.size / 1048576).toFixed(1), max: (maxBytes / 1048576).toFixed(1) })));
     const x = mk('button', '', '✕'); x.type = 'button'; x.setAttribute('aria-label', L('إغلاق', 'Dismiss')); x.onclick = () => n.remove();
     n.append(body, x); host.insertBefore(n, host.firstChild); setTimeout(() => n.remove(), 9000);
   };
-  function limitNote(){ const h = $('disclaimer'); if(h && !$('erLimit')){ const s = mk('span', 'er-limit'); s.id = 'erLimit'; s.textContent = ' · ' + L('الحد الأقصى للملف 2.5 ميجا', 'Max file size 2.5 MB'); h.appendChild(s); } }
+  function limitNote(){ const h = $('disclaimer'); if(h && !$('erLimit')){ const s = mk('span', 'er-limit'); s.id = 'erLimit'; s.textContent = ' · ' + fill(tr('uploadLimitNote'), { max: '2.5' }); h.appendChild(s); } }
 
   /* ---- /simuler command: a hint menu that fills the input; the server already detects "simuler" ---- */
   function setupSlash(){
