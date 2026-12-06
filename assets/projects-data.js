@@ -1,7 +1,14 @@
-/* ElectroRed AI — educational project catalogue (PREVIEW DATA, Phase 1).
-   Static list shipped with the site. It is NOT a database: nothing is stored, published or moderated yet.
-   Shape is ready for Phase 2 (user-submitted projects): { id, level, tags, title, desc, prompt, art, status }.
-   "Explore" sends `prompt` to the chat as an ordinary question — it does not open a saved project. */
+/* ElectroRed AI — educational project catalogue (Phase 2.1: functional Projects Library).
+   Static list shipped with the site. It is NOT a database: nothing is stored, published or moderated.
+   Pure DATA (no UI code). Each project: { id, level, tags, title, desc, prompt, art, status, sim?, info }.
+     status  'interactive' = opens in the Projects Library with a real schematic, editable values and a simulation
+                             that runs in the browser WITHOUT any AI request;
+             'preview'     = explanation only (the AI can be asked; nothing is simulated);
+             'unsupported' = the engine has no model for the device yet — illustration only, NOT simulated.
+     sim     { template, params? }  template id of assets/simui.js (ERSimUI.templates); params = optional per-project
+             defaults/ranges in the same shape that a ~~~electrored-sim block uses: { Vin: { value, min, max } }.
+     info    explanation shown by the library: about, how (paragraphs), eq (formulas), tips, model, missing, see.
+   The library UI lives in assets/projects-lib.js; the simulation engine in assets/sim.js + assets/simui.js. */
 (function(){
   /* ---------- schematic symbol library (IEC/ANSI-style line symbols, drawn along any line) ---------- */
   const f = n => +n.toFixed(2);
@@ -45,24 +52,188 @@
     thyristor: svg(P('DC',16,92,16,18) + W([16,18],[34,18]) + P('R',34,18,86,18,'hl') + W([86,18],[112,18]) + P('SCR',112,18,112,92,'sw') + W([112,92],[16,92]) + T('A',120,36) + T('K',120,78) + T('G',90,84,'end') + T('Load',60,12,'middle') + T('Vdc',16,9,'middle')),
     /* Voltage & current control: zener shunt regulator with series resistor */
     'vi-control': svg(P('DC',16,92,16,18) + W([16,18],[30,18]) + P('R',30,18,78,18,'hl') + W([78,18],[142,18]) + dot(96,18) + P('Z',96,92,96,18,'sw') + dot(126,18) + P('R',126,18,126,92,'hl') + W([16,92],[142,92]) + dot(96,92) + arrow(34,10,62,10) + T('Is',48,4,'middle') + T('Rs',54,34,'middle') + T('Vz',104,60) + T('RL',134,60) + T('Vin',16,9,'middle')),
+    /* RC low-pass: series R, shunt C */
+    'rc-lowpass': svg(P('AC',16,90,16,16,'src') + W([16,16],[30,16]) + P('R',30,16,84,16,'hl') + W([84,16],[110,16]) + dot(110,16) + W([110,16],[146,16]) + P('C',110,16,110,80,'hl') + W([110,80],[110,90],[16,90]) + T('R',57,32,'middle') + T('C',122,52) + T('Vin',16,9,'middle') + T('Vout',146,10,'end')),
+    /* RC high-pass: series C, shunt R */
+    'rc-highpass': svg(P('AC',16,90,16,16,'src') + W([16,16],[30,16]) + P('C',30,16,84,16,'hl') + W([84,16],[110,16]) + dot(110,16) + W([110,16],[146,16]) + P('R',110,16,110,80,'hl') + W([110,80],[110,90],[16,90]) + T('C',57,32,'middle') + T('R',122,52) + T('Vin',16,9,'middle') + T('Vout',146,10,'end')),
   };
   const D = (id, level, tags, tEn, tAr, dEn, dAr, pEn, pAr) => ({ id, level, tags, title:{en:tEn, ar:tAr}, desc:{en:dEn, ar:dAr}, prompt:{en:pEn, ar:pAr}, art:ART[id], status:'preview' });
   window.ER_PROJECTS = [
-    D('ohm','beginner',['V = R·I','Series','Power'],"Ohm's Law",'قانون أوم','Voltage, current and resistance on a single loop, with sliders.','الجهد والتيار والمقاومة في حلقة واحدة مع منزلقات.',
+    D('ohm','beginner',['V = R·I','Series','Divider'],"Ohm's Law / Voltage Divider",'قانون أوم / مقسّم الجهد','Voltage, current and resistance in a series loop, and the divided output voltage.','الجهد والتيار والمقاومة في حلقة تسلسلية، والجهد المقسَّم عند الخرج.',
       "Simulate Ohm's law: a voltage source and one resistor, with sliders for V and R, and explain V = R·I step by step.",'اشرح قانون أوم مع محاكاة بمنزلقات للجهد والمقاومة، خطوة بخطوة.'),
     D('laws','beginner',['KVL','KCL','Divider'],'Fundamental electronics laws','القوانين الأساسية في الإلكترونيك','Kirchhoff laws and the voltage divider on a worked circuit.','قوانين كيرشوف ومقسّم الجهد على دارة محلولة.',
       'Explain Kirchhoff voltage and current laws with a voltage divider example and an interactive simulation.','اشرح قانوني كيرشوف مع مثال مقسّم جهد ومحاكاة تفاعلية.'),
+    D('rc-lowpass','beginner',['Filter','fc','Bode'],'RC low-pass filter','مرشح تمرير منخفض RC','A resistor and a capacitor that pass low frequencies and attenuate high ones.','مقاومة ومكثف يمرّران الترددات المنخفضة ويُضعفان العالية.',
+      'Explain an RC low-pass filter: cutoff frequency, gain and phase, with a simulation.','اشرح مرشح التمرير المنخفض RC: تردد القطع والربح والطور مع محاكاة.'),
+    D('rc-highpass','beginner',['Filter','fc','Bode'],'RC high-pass filter','مرشح تمرير عالٍ RC','A capacitor and a resistor that block low frequencies and pass high ones.','مكثف ومقاومة يحجبان الترددات المنخفضة ويمرّران العالية.',
+      'Explain an RC high-pass filter: cutoff frequency, gain and phase, with a simulation.','اشرح مرشح التمرير العالي RC: تردد القطع والربح والطور مع محاكاة.'),
     D('graetz','intermediate',['Diodes','Rectifier','Ripple'],'Graetz bridge rectifier','مقوّم جسر غريتز','Full-wave rectification with four diodes and a smoothing capacitor.','تقويم كامل الموجة بأربع ثنائيات ومكثف تنعيم.',
       'Simulate a Graetz bridge rectifier with a smoothing capacitor and show the output ripple.','حاكِ مقوّم جسر غريتز مع مكثف تنعيم وأظهر تموّج الخرج.'),
-    D('opamp','intermediate',['Gain','Feedback','Inverting'],'Operational amplifiers','مكبّرات العمليات','Inverting and non-inverting stages and how feedback sets the gain.','مرحلتا القلب وعدم القلب وكيف تحدد التغذية العكسية الكسب.',
+    D('opamp','intermediate',['Gain','Feedback','Inverting'],'Inverting op-amp amplifier','مكبّر العمليات العاكس','Feedback sets the gain of an inverting stage; watch clipping and bandwidth.','تحدد التغذية العكسية ربح المرحلة العاكسة؛ راقب الاقتطاع وعرض الحزمة.',
       'Simulate an inverting op-amp amplifier with sliders for R1 and Rf and explain the gain.','حاكِ مكبّر عمليات قالباً مع منزلقات لـ R1 وRf واشرح الكسب.'),
-    D('bjt','intermediate',['Bias','Q-point','Amplifier'],'BJT transistor operation','عمل الترانزستور BJT','Biasing, operating point and the three regions of a bipolar transistor.','الاستقطاب ونقطة العمل والمناطق الثلاث للترانزستور ثنائي القطب.',
+    D('bjt','intermediate',['Bias','Q-point','Load line'],'NPN transistor bias','استقطاب الترانزستور NPN','Voltage-divider bias: operating point, load line and region of operation.','استقطاب مقسّم الجهد: نقطة التشغيل وخط الحِمل ومنطقة العمل.',
       'Explain BJT biasing with a voltage-divider bias circuit and simulate the operating point.','اشرح استقطاب BJT بدارة مقسّم الجهد وحاكِ نقطة العمل.'),
     D('triac','advanced',['AC switch','Gate','Phase control'],'TRIAC operation','عمل التراياك','A gated AC switch: triggering on both half-cycles and phase-angle control.','مفتاح تيار متناوب بالبوابة: التفعيل في نصفي الموجة والتحكم بزاوية الطور.',
       'Explain how a TRIAC works in an AC load circuit, with gate triggering and phase-angle control.','اشرح عمل التراياك في دارة حمل متناوب مع التفعيل عبر البوابة والتحكم بزاوية الطور.'),
     D('thyristor','advanced',['SCR','Latching','Gate'],'Thyristor operation','عمل الثايرستور','A one-way gated switch: triggering, latching and turn-off conditions.','مفتاح أحادي الاتجاه بالبوابة: التفعيل والتثبيت وشروط الإطفاء.',
       'Explain how a thyristor (SCR) works: gate triggering, latching current and turn-off.','اشرح عمل الثايرستور (SCR): التفعيل بالبوابة وتيار التثبيت والإطفاء.'),
-    D('vi-control','intermediate',['Zener','Regulation','Limiting'],'Voltage & current control','التحكم في الجهد والتيار','Zener regulation and resistor-based current limiting for a load.','التنظيم بثنائي زينر وتحديد التيار بمقاومة لحمل.',
+    D('vi-control','intermediate',['Zener','Regulation','Limiting'],'Zener voltage regulator','منظّم الجهد بثنائي زينر','A series resistor and a zener diode hold the load voltage steady; see when regulation fails.','مقاومة تسلسلية وثنائي زينر يثبّتان جهد الحِمل؛ وتعرف متى يفشل التنظيم.',
       'Simulate a zener voltage regulator with a load and explain voltage and current limiting.','حاكِ منظّم جهد بثنائي زينر مع حمل واشرح تحديد الجهد والتيار.')
   ];
+  /* ---------- Projects Library data: status, simulation binding and explanations (data only) ---------- */
+  const E = (f, en, ar) => ({ f, d: { en, ar } });
+  const LIB = {
+    ohm: {
+      status: 'interactive',
+      sim: { template: 'divider', params: { Vin: { value: 12 }, R1: { value: 1000 }, R2: { value: 2000 } } },
+      info: {
+        about: { en: 'A voltage source drives two resistors in series. Ohm\'s law gives the loop current, and the node between the resistors gives the divided voltage Vout.', ar: 'مصدر جهد يغذّي مقاومتين على التسلسل. يعطي قانون أوم تيار الحلقة، وتعطي العقدة بين المقاومتين الجهد المقسَّم Vout.' },
+        how: {
+          en: ['R1 and R2 are in series, so the same current flows through both (KCL).', 'The voltage drops across R1 and R2 add up to Vin (KVL), so the larger resistor takes the larger share.', 'The divider formula holds only while the load connected to Vout draws almost no current.'],
+          ar: ['المقاومتان على التسلسل، فيمرّ فيهما التيار نفسه (قانون كيرشوف للتيارات).', 'مجموع هبوطي الجهد على R1 وR2 يساوي Vin (قانون كيرشوف للجهود)، فتأخذ المقاومة الأكبر حصة أكبر من الجهد.', 'تصحّ صيغة المقسّم فقط عندما لا يسحب الحِمل المتصل بـ Vout إلا تياراً ضئيلاً.']
+        },
+        eq: [E('V = R · I', 'Ohm\'s law', 'قانون أوم'), E('I = Vin / (R1 + R2)', 'Loop current', 'تيار الحلقة'), E('Vout = Vin · R2 / (R1 + R2)', 'Voltage divider', 'مقسّم الجهد'), E('P = Vin · I = I² · (R1 + R2)', 'Total power', 'الاستطاعة الكلية')],
+        tips: {
+          en: ['Make R2 much larger than R1 and watch Vout approach Vin.', 'Double both resistors: Vout stays the same, while the current and the power are halved.'],
+          ar: ['اجعل R2 أكبر بكثير من R1 وراقب اقتراب Vout من Vin.', 'ضاعف المقاومتين معاً: يبقى Vout كما هو، ويهبط التيار والاستطاعة إلى النصف.']
+        }
+      }
+    },
+    laws: {
+      status: 'preview',
+      info: {
+        about: { en: 'Kirchhoff\'s current and voltage laws, illustrated on a voltage divider.', ar: 'قانونا كيرشوف للتيار والجهد، موضَّحان على مقسّم جهد.' },
+        missing: { en: 'This card has no simulation of its own. Open "Ohm\'s Law / Voltage Divider" to experiment with the same circuit, or ask the AI for a worked explanation.', ar: 'لا تحتوي هذه البطاقة على محاكاة خاصة بها. افتح «قانون أوم / مقسّم الجهد» لتجرّب الدارة نفسها، أو اطلب من الذكاء الاصطناعي شرحاً محلولاً.' },
+        see: 'ohm',
+        eq: [E('ΣI = 0 (at a node)', 'KCL: currents at a node sum to zero', 'KCL: مجموع التيارات عند عقدة يساوي صفراً'), E('ΣV = 0 (around a loop)', 'KVL: voltages around a loop sum to zero', 'KVL: مجموع الجهود حول حلقة يساوي صفراً'), E('Vout = Vin · R2 / (R1 + R2)', 'Voltage divider', 'مقسّم الجهد')]
+      }
+    },
+    'rc-lowpass': {
+      status: 'interactive',
+      sim: { template: 'rc_lowpass' },
+      info: {
+        about: { en: 'A resistor in series and a capacitor to ground. Low frequencies pass; above the cutoff the capacitor shorts the signal to ground and the output falls.', ar: 'مقاومة على التسلسل ومكثف نحو الأرض. تمرّ الترددات المنخفضة، وفوق تردد القطع يحوّل المكثف الإشارة إلى الأرض فينخفض الخرج.' },
+        how: {
+          en: ['At low frequency the capacitor reactance 1/(2πfC) is large, so almost no current flows and Vout ≈ Vin.', 'At the cutoff frequency the reactance equals R: the gain is 0.707 (−3 dB) and the output lags the input by 45°.', 'Above the cutoff the gain falls by 20 dB per decade and the phase approaches −90°.'],
+          ar: ['عند التردد المنخفض تكون ممانعة المكثف 1/(2πfC) كبيرة فلا يمرّ تيار تقريباً ويكون Vout ≈ Vin.', 'عند تردد القطع تساوي الممانعة قيمة R: يصبح الربح 0.707 (−3 dB) ويتأخر الخرج عن الدخل بـ 45°.', 'فوق تردد القطع يهبط الربح 20 dB لكل عقد (decade) ويقترب الطور من −90°.']
+        },
+        eq: [E('fc = 1 / (2π · R · C)', 'Cutoff frequency', 'تردد القطع'), E('|H| = 1 / √(1 + (f / fc)²)', 'Gain', 'الربح'), E('φ = −arctan(f / fc)', 'Phase', 'الطور'), E('τ = R · C', 'Time constant', 'ثابت الزمن')],
+        tips: {
+          en: ['Set f equal to fc and check that the gain reads about −3 dB and the phase about −45°.', 'Increase C tenfold: fc drops tenfold.'],
+          ar: ['اجعل f مساوياً لـ fc وتحقّق أن الربح نحو −3 dB والطور نحو −45°.', 'اجعل C أكبر بعشر مرات: ينخفض fc إلى عُشر قيمته.']
+        }
+      }
+    },
+    'rc-highpass': {
+      status: 'interactive',
+      sim: { template: 'rc_highpass' },
+      info: {
+        about: { en: 'A capacitor in series and a resistor to ground. The capacitor blocks DC and low frequencies; above the cutoff the signal passes.', ar: 'مكثف على التسلسل ومقاومة نحو الأرض. يحجب المكثف التيار المستمر والترددات المنخفضة، وتمرّ الإشارة فوق تردد القطع.' },
+        how: {
+          en: ['At low frequency the large reactance of the capacitor blocks the signal, so Vout is small.', 'At the cutoff frequency the gain is 0.707 (−3 dB) and the output leads the input by 45°.', 'Well above the cutoff the capacitor behaves like a wire and Vout ≈ Vin.'],
+          ar: ['عند التردد المنخفض تحجب ممانعة المكثف الكبيرة الإشارة فيكون Vout صغيراً.', 'عند تردد القطع يكون الربح 0.707 (−3 dB) ويتقدّم الخرج على الدخل بـ 45°.', 'فوق تردد القطع بكثير يتصرّف المكثف كسلك ويكون Vout ≈ Vin.']
+        },
+        eq: [E('fc = 1 / (2π · R · C)', 'Cutoff frequency', 'تردد القطع'), E('|H| = (f / fc) / √(1 + (f / fc)²)', 'Gain', 'الربح'), E('φ = arctan(fc / f)', 'Phase', 'الطور'), E('τ = R · C', 'Time constant', 'ثابت الزمن')],
+        tips: {
+          en: ['Lower f far below fc: the gain falls by 20 dB for every decade.', 'Compare with the low-pass project: same fc, opposite behaviour.'],
+          ar: ['اخفض f إلى ما دون fc بكثير: يهبط الربح 20 dB لكل عقد.', 'قارن مع مشروع التمرير المنخفض: fc نفسه وسلوك معاكس.']
+        }
+      }
+    },
+    graetz: {
+      status: 'interactive',
+      sim: { template: 'rectifier_bridge' },
+      info: {
+        about: { en: 'Four diodes steer both half-cycles of the AC input through the load in the same direction. A smoothing capacitor charges at the peaks and feeds the load in between.', ar: 'تمرّر أربع ثنائيات نصفَي موجة الدخل المتناوب عبر الحِمل في الاتجاه نفسه. يشحن مكثف التنعيم عند القمم ويغذّي الحِمل بين القمم.' },
+        how: {
+          en: ['Two diodes conduct in each half-cycle, so the output peak is about Vp minus two diode drops.', 'The output pulsates at twice the input frequency, which makes smoothing easier than with a half-wave rectifier.', 'A larger C, or a larger RL (smaller load current), reduces the ripple.'],
+          ar: ['تعمل ثنائيتان في كل نصف دورة، فتكون ذروة الخرج تقريباً Vp ناقص هبوطي جهد ثنائيتين.', 'يتذبذب الخرج بتردد يساوي ضعف تردد الدخل، فيكون التنعيم أسهل منه في المقوّم نصف الموجة.', 'يقلّل ازدياد C أو ازدياد RL (تيار حِمل أصغر) من التموّج.']
+        },
+        eq: [E('Vpeak ≈ Vp − 2 · VD  (VD ≈ 0.6–0.7 V)', 'Output peak', 'ذروة الخرج'), E('f_ripple = 2 · f', 'Ripple frequency', 'تردد التموّج'), E('ΔV ≈ Vpeak / (2 · f · RL · C)', 'Ripple (peak-to-peak), estimate', 'التموّج (قمة-لقمة)، تقدير'), E('Vavg ≈ Vpeak − ΔV / 2', 'Average output', 'متوسط الخرج')],
+        tips: {
+          en: ['Set C to 0 to see the unsmoothed full-wave output.', 'Reduce RL (a heavier load) and watch the ripple grow.'],
+          ar: ['اجعل C يساوي 0 لترى خرج الموجة الكاملة دون تنعيم.', 'اخفض RL (حِمل أثقل) وراقب نمو التموّج.']
+        },
+        model: { en: 'Diodes use a simple Shockley model; real diode drops and reverse recovery will differ.', ar: 'تستعمل الثنائيات نموذج شوكلي بسيطاً؛ وستختلف الهبوطات الحقيقية وزمن الاسترجاع العكسي.' }
+      }
+    },
+    opamp: {
+      status: 'interactive',
+      sim: { template: 'opamp_inv' },
+      info: {
+        about: { en: 'Negative feedback through Rf sets the gain. The inverting input is a virtual ground, so the input current Vin/R1 flows through Rf.', ar: 'تحدد التغذية العكسية عبر Rf الربح. المدخل العاكس أرضٌ افتراضية، فيمرّ تيار الدخل Vin/R1 عبر Rf.' },
+        how: {
+          en: ['With a high open-loop gain the inverting input stays at about 0 V (virtual ground).', 'The input current Vin/R1 must flow through Rf, so Vout = −Vin · Rf/R1.', 'The output cannot exceed the supply: beyond ±Vsat it clips, and at high frequency the gain falls because the op-amp bandwidth is limited.'],
+          ar: ['مع ربح حلقة مفتوحة كبير يبقى المدخل العاكس عند 0 V تقريباً (أرض افتراضية).', 'يجب أن يمرّ تيار الدخل Vin/R1 عبر Rf، فيكون Vout = −Vin · Rf/R1.', 'لا يتجاوز الخرج جهد التغذية: فوق ±Vsat يُقتطع، وعند التردد العالي ينخفض الربح لأن عرض حزمة المكبّر محدود.']
+        },
+        eq: [E('Vout = −(Rf / R1) · Vin', 'Closed-loop output', 'الخرج في الحلقة المغلقة'), E('G (dB) = 20 · log10(Rf / R1)', 'Gain in decibels', 'الربح بالديسيبل'), E('Zin ≈ R1', 'Input resistance', 'مقاومة الدخل'), E('f_bw ≈ GBW / (1 + Rf / R1)', 'Bandwidth', 'عرض الحزمة')],
+        tips: {
+          en: ['Raise Vin or Rf until the output clips at ±Vsat.', 'Raise f towards 100 kHz and watch the closed-loop gain roll off.'],
+          ar: ['ارفع Vin أو Rf حتى يُقتطع الخرج عند ±Vsat.', 'ارفع f نحو 100 kHz وراقب هبوط ربح الحلقة المغلقة.']
+        },
+        model: { en: 'Simple op-amp model: finite gain, ±Vsat limits and a one-pole bandwidth (GBW = 1 MHz); no slew rate or offsets.', ar: 'نموذج مبسّط للمكبّر: ربح محدود وحدّا تشبّع ±Vsat وقطب واحد لعرض الحزمة (GBW = 1 MHz)؛ دون معدّل الاستجابة (slew rate) أو الانزياحات.' }
+      }
+    },
+    'vi-control': {
+      status: 'interactive',
+      sim: { template: 'zener_reg' },
+      info: {
+        about: { en: 'A series resistor and a zener diode hold the load voltage nearly constant. The zener takes the extra current when the input or the load changes.', ar: 'تُبقي مقاومة تسلسلية وثنائي زينر جهد الحِمل ثابتاً تقريباً. ويمتصّ الزينر التيار الزائد عند تغيّر الدخل أو الحِمل.' },
+        how: {
+          en: ['Above its breakdown voltage the zener holds Vout near Vz.', 'The series resistor sets the total current: Is = (Vin − Vz) / Rs.', 'The zener carries what the load does not: IZ = Is − IL. If IZ falls to about zero, regulation is lost.'],
+          ar: ['فوق جهد الانهيار يُبقي الزينر Vout قرب Vz.', 'تحدد المقاومة التسلسلية التيار الكلي: Is = (Vin − Vz) / Rs.', 'يحمل الزينر ما لا يحمله الحِمل: IZ = Is − IL. وإذا انخفض IZ إلى ما يقارب الصفر ضاع التنظيم.']
+        },
+        eq: [E('Is = (Vin − Vz) / Rs', 'Current through the series resistor', 'التيار في المقاومة التسلسلية'), E('IL = Vout / RL', 'Load current', 'تيار الحِمل'), E('IZ = Is − IL', 'Zener current', 'تيار الزينر'), E('PZ = Vz · IZ', 'Zener power', 'استطاعة الزينر')],
+        tips: {
+          en: ['Lower RL until the "Not regulating" warning appears.', 'Look at the Vout-vs-Vin plot: it flattens at Vz once the zener breaks down.'],
+          ar: ['اخفض RL حتى يظهر تحذير «لا تنظيم الآن».', 'انظر إلى منحنى Vout بدلالة Vin: يستوي عند Vz بعد انهيار الزينر.']
+        },
+        model: { en: 'Simplified zener model (breakdown at Vz); real devices differ in dynamic resistance, knee shape and temperature.', ar: 'نموذج مبسّط للزينر (انهيار عند Vz)؛ تختلف الأجهزة الحقيقية في المقاومة الديناميكية وشكل الركبة والحرارة.' }
+      }
+    },
+    bjt: {
+      status: 'interactive',
+      sim: { template: 'bjt_bias' },
+      info: {
+        about: { en: 'Voltage-divider bias sets the base voltage so the transistor sits at a stable operating point (Q) in the active region.', ar: 'يحدد استقطاب مقسّم الجهد جهد القاعدة ليستقرّ الترانزستور عند نقطة تشغيل Q ثابتة في المنطقة الفعّالة.' },
+        how: {
+          en: ['R1 and R2 set the base voltage VB; the emitter sits one VBE (about 0.7 V) below it.', 'The emitter resistor RE gives negative feedback: IE ≈ (VB − VBE) / RE, nearly independent of β.', 'The collector voltage follows from the load line: VCE = Vcc − IC · RC − IE · RE. Near VCE ≈ 0 the transistor saturates; with VBE too low it is cut off.'],
+          ar: ['تحدد R1 وR2 جهد القاعدة VB؛ ويكون الباعث دونه بمقدار VBE (نحو 0.7 V).', 'تعطي مقاومة الباعث RE تغذية عكسية: IE ≈ (VB − VBE) / RE، وتكاد لا تتعلق بـ β.', 'يتحدد جهد المجمّع من خط الحِمل: VCE = Vcc − IC · RC − IE · RE. قرب VCE ≈ 0 يدخل الترانزستور الإشباع، وإذا كان VBE منخفضاً جداً يكون في القطع.']
+        },
+        eq: [E('VB ≈ Vcc · R2 / (R1 + R2)', 'Base voltage (stiff divider)', 'جهد القاعدة (مقسّم صلب)'), E('IE ≈ (VB − VBE) / RE,  IC ≈ IE', 'Emitter and collector current', 'تيارا الباعث والمجمّع'), E('VCE = Vcc − IC · RC − IE · RE', 'Collector-emitter voltage', 'جهد المجمّع-الباعث'), E('IC(sat) = Vcc / (RC + RE)', 'Load-line intercept', 'تقاطع خط الحِمل')],
+        tips: {
+          en: ['Change β from 50 to 300: with RE in place the Q-point barely moves.', 'Increase RC until VCE drops below 0.25 V and the region changes to saturation.'],
+          ar: ['غيّر β من 50 إلى 300: مع وجود RE تكاد نقطة Q لا تتحرك.', 'ارفع RC حتى ينخفض VCE دون 0.25 V فتتحول المنطقة إلى الإشباع.']
+        },
+        model: { en: 'Simple Ebers–Moll NPN model without the Early effect; the region is classified from VBE and VCE.', ar: 'نموذج إيبرز–مول بسيط للترانزستور NPN دون تأثير إيرلي؛ تُصنَّف المنطقة من VBE وVCE.' }
+      }
+    },
+    triac: {
+      status: 'unsupported',
+      info: {
+        about: { en: 'A gated AC switch: after a gate pulse it conducts in both directions until the current falls below the holding level.', ar: 'مفتاح تيار متناوب بالبوابة: بعد نبضة البوابة يوصل في الاتجاهين حتى ينخفض التيار دون مستوى الإمساك.' },
+        missing: { en: 'Not simulated yet. The engine has no thyristor or TRIAC model (gate triggering, latching and holding current, turn-off). The drawing is an illustration only and no results are computed.', ar: 'غير مُحاكى بعد. لا يحتوي المحرّك على نموذج للثايرستور أو التراياك (التفعيل بالبوابة وتيار التثبيت والإمساك والإطفاء). الرسم للتوضيح فقط ولا تُحسب أي نتائج.' },
+        eq: [E('Vrms = Vm · √[(π − α + sin(2α) / 2) / (2π)]', 'Reference only: RMS load voltage with phase-angle control α (resistive load)', 'للمرجع فقط: الجهد الفعّال على الحِمل مع التحكم بزاوية الطور α (حِمل مقاومي)')]
+      }
+    },
+    thyristor: {
+      status: 'unsupported',
+      info: {
+        about: { en: 'A one-way gated switch: it turns on with a gate pulse, stays on (latches) while the current is above the holding level, and turns off when the current drops below it.', ar: 'مفتاح أحادي الاتجاه بالبوابة: يعمل بنبضة بوابة، ويبقى موصِلاً (يتثبّت) ما دام التيار فوق مستوى الإمساك، ويُطفأ عندما ينخفض دونه.' },
+        missing: { en: 'Not simulated yet. The engine has no thyristor or SCR model (gate triggering, latching and holding current, turn-off). The drawing is an illustration only and no results are computed.', ar: 'غير مُحاكى بعد. لا يحتوي المحرّك على نموذج للثايرستور أو SCR (التفعيل بالبوابة وتيار التثبيت والإمساك والإطفاء). الرسم للتوضيح فقط ولا تُحسب أي نتائج.' },
+        eq: [E('Vdc = Vm · (1 + cos α) / (2π)', 'Reference only: average load voltage, half-wave, resistive load, firing angle α', 'للمرجع فقط: متوسط جهد الحِمل، نصف موجة، حِمل مقاومي، زاوية الإطلاق α')]
+      }
+    }
+  };
+  window.ER_PROJECTS.forEach(p => { const l = LIB[p.id]; if (l) Object.assign(p, l); });
+
+  /* Friendly parameter names for the library's controls (keys are the parameter ids of the simulation templates). */
+  window.ER_PARAM_NAMES = {
+    Vin: { en: 'Input voltage', ar: 'جهد الدخل' }, Vp: { en: 'Peak voltage', ar: 'الجهد الأقصى' }, Vcc: { en: 'Supply voltage', ar: 'جهد التغذية' },
+    R: { en: 'Resistance', ar: 'المقاومة' }, R1: { en: 'Resistor R1', ar: 'المقاومة R1' }, R2: { en: 'Resistor R2', ar: 'المقاومة R2' },
+    Rf: { en: 'Feedback resistor', ar: 'مقاومة التغذية العكسية' }, Rs: { en: 'Series resistor', ar: 'المقاومة التسلسلية' }, RL: { en: 'Load resistance', ar: 'مقاومة الحِمل' },
+    RC: { en: 'Collector resistor', ar: 'مقاومة المجمّع' }, RE: { en: 'Emitter resistor', ar: 'مقاومة الباعث' },
+    C: { en: 'Capacitance', ar: 'السعة' }, f: { en: 'Frequency', ar: 'التردد' }, Vz: { en: 'Zener voltage', ar: 'جهد زينر' },
+    Vsat: { en: 'Saturation voltage', ar: 'جهد التشبّع' }, beta: { en: 'Current gain β', ar: 'ربح التيار β' }
+  };
 })();
