@@ -1,4 +1,5 @@
-/* ElectroRed AI — chat additions (Phase 1, frontend only): Projects sidebar section (preview data),
+/* ElectroRed AI — chat additions (frontend only): Projects sidebar section (opens the Projects Library from
+   assets/projects-lib.js; falls back to sending the project's question to the chat if that file is missing),
    /simuler command helper, share dialog (interface only — no link is created), upload error banner.
    Nothing here touches Firebase, the API, or the simulation protocol. */
 (function(){
@@ -8,20 +9,24 @@
   const ask = (text) => { const i = $('msgInput'); if(!i) return; i.value = text; i.dispatchEvent(new Event('input', {bubbles:true})); i.focus(); if(window.innerWidth < 860 && typeof setSidebarOpen === 'function') setSidebarOpen(false); };
 
   /* ---- Projects section (sidebar) ---- */
+  const openLib = (id, from) => { if(window.ERLib) { window.ERLib.open(id, from); return true; } return false; };
+  const STATE = { preview: ['AI', 'شرح'], unsupported: ['—', '—'] };
   function renderProjects(){
     const top = document.querySelector('.sidebar-top'); if(!top || !window.ER_PROJECTS) return;
     let box = $('erProjects'); if(box) box.remove();
     const lang = (typeof getLang === 'function' && getLang()) || 'en';
     box = mk('details', 'er-projects'); box.id = 'erProjects'; box.open = true;
-    const sum = mk('summary'); sum.append(mk('span', '', L('المشاريع', 'Projects')), mk('span', 'er-badge', L('معاينة', 'Preview')), mk('span', 'chev', '›'));
+    const sum = mk('summary'); sum.append(mk('span', '', L('المشاريع', 'Projects')), mk('span', 'er-badge', L('مكتبة', 'Library')), mk('span', 'chev', '›'));
     const list = mk('div', 'er-proj-list');
     ER_PROJECTS.forEach(p => {
-      const b = mk('button', 'er-proj-item'); b.type = 'button'; b.title = p.desc[lang];
+      const st = p.status || 'preview', b = mk('button', 'er-proj-item'); b.type = 'button'; b.title = p.desc[lang] + (st === 'interactive' ? '' : ' — ' + (st === 'unsupported' ? L('غير مُحاكى بعد', 'not simulated yet') : L('شرح فقط', 'explanation only')));
       b.append(mk('i', p.level), mk('span', '', p.title[lang]));
-      b.addEventListener('click', () => ask(p.prompt[lang]));
+      if(st !== 'interactive') b.append(mk('em', 'er-proj-state', STATE[st] ? STATE[st][lang === 'ar' ? 1 : 0] : ''));
+      b.addEventListener('click', () => { if(!openLib(p.id, b)) ask(p.prompt[lang]); });
       list.appendChild(b);
     });
-    box.append(sum, list, mk('div', 'er-proj-note', L('عيّنات تعليمية ثابتة: تُرسل كسؤال عادي إلى المساعد. المشاريع المحفوظة والمشاركة لاحقاً.', 'Static teaching samples: each one sends an ordinary question to the assistant. Saved and shared projects come later.')));
+    const all = mk('button', 'er-proj-all', L('افتح مكتبة المشاريع', 'Open the Projects Library')); all.type = 'button'; all.addEventListener('click', () => openLib(null, all));
+    box.append(sum, list, all, mk('div', 'er-proj-note', L('المشاريع التفاعلية تعمل في المتصفح دون الذكاء الاصطناعي. «—» تعني غير مُحاكى بعد. الحفظ والمشاركة لاحقاً.', 'Interactive projects run in your browser without the AI. "—" means not simulated yet. Saving and sharing come later.')));
     top.after(box);
   }
 
@@ -81,7 +86,7 @@
     });
   }
 
-  function fromLanding(){ try { const id = new URLSearchParams(location.search).get('project'); const p = (window.ER_PROJECTS || []).find(x => x.id === id); if(p){ ask(p.prompt[(typeof getLang === 'function' && getLang()) || 'en']); history.replaceState(null, '', location.pathname); } } catch(e){} }
+  function fromLanding(){ try { const id = new URLSearchParams(location.search).get('project'); const p = (window.ER_PROJECTS || []).find(x => x.id === id); if(p){ if(!openLib(p.id)) ask(p.prompt[(typeof getLang === 'function' && getLang()) || 'en']); history.replaceState(null, '', location.pathname); } } catch(e){} }
   function init(){ fromLanding(); renderProjects(); limitNote(); setupSlash(); setupShare(); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0)); else setTimeout(init, 0);
   document.getElementById('langToggle')?.addEventListener('click', () => setTimeout(() => { renderProjects(); const s = $('erShareBtn'); if(s) s.querySelector('span').textContent = L('مشاركة', 'Share'); const l = $('erLimit'); if(l) l.remove(); limitNote(); }, 50));
