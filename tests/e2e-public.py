@@ -31,7 +31,8 @@ with sync_playwright() as p:
             c.close()
     # --- landing specifics
     c = ctx(1280, 800, 'en'); pg = c.new_page(); pg.goto(f'http://localhost:{PORT}/index.html'); pg.wait_for_timeout(500)
-    check('Landing: 8 project cards with distinct SVG schematics', pg.locator('.er-proj').count() == 8 and len(set(pg.eval_on_selector_all('.er-proj .er-art', 'els=>els.map(e=>e.innerHTML)'))) == 8)
+    check('Landing: 10 project cards with distinct SVG schematics', pg.locator('.er-proj').count() == 10 and len(set(pg.eval_on_selector_all('.er-proj .er-art', 'els=>els.map(e=>e.innerHTML)'))) == 10)
+    check('Landing: cards show Interactive / Not simulated yet status', pg.locator('.er-proj .er-badge', has_text='Interactive').count() == 7 and pg.locator('.er-proj .er-badge', has_text='Not simulated yet').count() == 2)
     check('Landing: TRIAC and Thyristor are separate cards', pg.locator('.er-proj h3', has_text='TRIAC').count() == 1 and pg.locator('.er-proj h3', has_text='Thyristor').count() == 1)
     check('Landing: Coming Soon section separate and labelled Planned', pg.locator('#soon .er-soon').count() == 6 and pg.locator('#soon .tag.soon').count() == 6)
     check('Landing: Released list does not contain planned items', 'Android' not in pg.locator('#updates').inner_text())
