@@ -9,6 +9,7 @@ favicon.ico  favicon.svg  favicon-active.svg  apple-touch-icon.png  site.webmani
 firestore.rules                      ← paste into Firebase Console → Firestore → Rules → Publish
 api/chat.js                          ← Vercel serverless function (Groq + Gemini)
 assets/  analytics.js  brand.js  filegen.js  firebase-config.js  firebase.js  lang.js  styles.css
+assets/  projects-data.js  projects-lib.js  sim.js  simui.js  chat-extras.js  chat-extras.css  landing-extras.js   ← Projects Library (see below)
 assets/brand/  logo-mark.svg  logo-mark-light.svg  logo-full.svg  og-image.png  icon-192.png  icon-512.png  icon-maskable-512.png  favicon-16/32/48.png
 ```
 (`assets/updates.js` no longer exists — delete it from the repo if you still have it.)
@@ -59,3 +60,6 @@ Bump `APP_VERSION` (assets/lang.js) and `API_VERSION` (api/chat.js) to the same 
 
 ## Interactive simulations
 `assets/sim.js` is a small circuit engine (modified nodal analysis; R, C, L, V/I sources, diode, zener, NPN BJT, op-amp; operating point, transient, AC sweep, DC sweep). `assets/simui.js` holds the templates (divider, RC low/high-pass, RC/RL step, series RLC, half/full-wave rectifier, inverting/non-inverting op-amp, zener regulator, BJT bias, and a generic `netlist` fallback), the SVG schematics and plots, and the slider widget. The AI writes a `~~~electrored-sim` block with JSON (see `SIM_SECTION` in `api/chat.js`, added to the prompt only for circuit questions); the page validates it and draws the widget. It is a **simplified teaching simulator, not SPICE**: ideal-ish models, no Early effect, no temperature or noise.
+
+## Projects Library (Phase 2.1)
+`assets/projects-data.js` is the project catalogue (data only). Each project has a `status`: `interactive` (opens in the library with a real schematic, editable values, **Run simulation**, **Reset**, results, equations and explanations — runs in the browser with **no AI request**), `preview` (explanation only) or `unsupported` (TRIAC / Thyristor: illustration only, **not simulated**, because `assets/sim.js` has no model for these devices). An interactive project binds to an existing template of `assets/simui.js` with `sim: { template, params? }`. `assets/projects-lib.js` is the library UI (opened from the chat sidebar, or from the landing page with `chat.html?project=<id>`). To add a project that the engine already supports, add one entry to `ER_PROJECTS` plus its `LIB` block (status, template, explanations) in `projects-data.js`; no other file changes.
