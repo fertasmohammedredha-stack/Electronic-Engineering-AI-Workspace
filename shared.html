@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared conversation · ElectroRed AI</title>
+<!-- A shared link contains a secret id: keep it out of search engines and out of the Referer header sent to other sites. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07111F">
+<link rel="icon" href="/favicon.ico?v=19" sizes="48x48">
+<link rel="icon" href="/favicon.svg?v=19" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=19">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="assets/chat-polish.css">
+<link rel="stylesheet" href="assets/chat-extras.css">
+<link rel="stylesheet" href="assets/shared.css">
+<script src="assets/sim.js"></script>
+<script src="assets/simui.js"></script>
+<script src="assets/brand.js"></script>
+</head>
+<body class="chat-page shared-page">
+<div class="chat-app">
+  <main class="chat-main">
+    <div class="chat-topbar">
+      <a href="index.html" class="topbar-brand" data-er-logo="full" aria-label="ElectroRed AI"></a>
+      <div class="sh-head" id="shHead" hidden>
+        <b class="sh-title" id="shName"></b>
+        <span class="sh-badge" id="shBadge"></span>
+      </div>
+      <a class="sh-home" id="shHome" href="chat.html" data-i="shpHome"></a>
+      <button class="icon-btn sh-lang" id="langToggle" type="button" aria-label="Language">AR</button>
+    </div>
+    <div class="sh-banner" id="shBanner" hidden></div>
+    <div class="chat-scroll" id="chatScroll">
+      <div class="sh-state" id="shState" role="status" aria-live="polite"></div>
+      <div class="chat-inner" id="chatInner" aria-live="polite" hidden></div>
+    </div>
+    <div class="composer" id="shComposer" hidden>
+      <div class="sh-err" id="shSendErr" role="alert" hidden></div>
+      <div class="composer-inner">
+        <textarea id="shInput" rows="1" maxlength="8000" data-i-ph="shpPlaceholder" data-i-aria="shpPlaceholder" aria-label="Message"></textarea>
+        <button class="icon-round send" id="shSend" type="button" data-i-aria="shpSend" aria-label="Send" title="Send (Enter)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="assets/lang.js"></script>
+<script type="module" src="assets/shared.js"></script>
+</body>
+</html>
