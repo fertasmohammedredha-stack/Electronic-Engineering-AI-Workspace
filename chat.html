@@ -225,6 +225,8 @@ import { watchAuth, createChat, watchUserChats, watchMessages, addMessage, track
 const GUEST_LIMIT = 15;
 let currentUser = null;
 let currentChatId = null;
+// Read-only view of the open chat for assets/chat-extras.js (the Share dialog needs the chat id, the signed-in user and the title).
+window.ERChat = { get id(){ return currentChatId; }, get user(){ return currentUser; }, get title(){ return currentChatName(); } };
 let unsubChats = null;
 let unsubMessages = null;
 let isStreaming = false;     // true while a reply is being written into the page
@@ -601,16 +603,30 @@ function renderMessages(msgs){
     const att = m.attachment || (m.image ? { kind:'image', dataUrl: m.image } : null);
     const el = addBubble(m.role, m.text, false, att);
     if(m.role === 'bot'){ if(m.stopped) addStoppedNote(el); addMessageActions(el, m.text, { id: m.id, feedback: m.feedback, isLast: i === msgs.length - 1 }); }
-    else addUserActions(el, m.text, { id: m.id, canEdit: !att });
+    else {
+      // A message added through a "Can edit" share link carries authorUid/authorName: show who wrote it, and never offer "edit" on someone else's words.
+      if(m.authorUid && m.authorUid !== (currentUser && currentUser.uid)) addCollaboratorLabel(el, m.authorUid, m.authorName);
+      addUserActions(el, m.text, { id: m.id, canEdit: !att && !m.authorUid });
+    }
   });
   document.getElementById('chatScroll').scrollTop = 999999;
 }
 // What the AI remembers of a saved chat. A user message that carried a file stores a "memory"
 // copy (typed text + the file's extracted text) so follow-up questions about the file still work.
+// Draws the small "who wrote this" label above a collaborator's message (name text only — never inserted as HTML).
+function collabColor(uid){ let h = 0; for(const ch of String(uid)) h = (h * 31 + ch.charCodeAt(0)) % 360; return 'hsl(' + h + ' 70% 62%)'; }
+function addCollaboratorLabel(bubbleEl, uid, name){
+  const l = document.createElement('div'); l.className = 'bubble-author'; l.style.color = collabColor(uid);
+  const dot = document.createElement('i'); const n = document.createElement('span'); n.textContent = name || '?';
+  const tag = document.createElement('small'); tag.textContent = tr('shCollab');
+  l.append(dot, n, tag); bubbleEl.insertBefore(l, bubbleEl.firstChild);
+}
 function historyFromMsgs(msgs){
   return msgs.map(m => {
     const marker = m.attachment ? ' [attachment: ' + (m.attachment.name || m.attachment.kind) + ']' : (m.image ? ' [image attached]' : '');
-    return { role: m.role, text: m.memory || ((m.text || '') + marker) };
+    // the AI should know a collaborator wrote this line (collaborators' messages carry authorUid/authorName)
+    const who = m.authorUid && m.authorName ? '[' + String(m.authorName).slice(0, 60) + ']: ' : '';
+    return { role: m.role, text: m.memory || (who + (m.text || '') + marker) };
   });
 }
 function rebuildHistory(msgs){ historyForApi = capHistory(historyFromMsgs(msgs)); }
