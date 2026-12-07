@@ -10,6 +10,7 @@ firestore.rules                      ← paste into Firebase Console → Firesto
 api/chat.js                          ← Vercel serverless function (Groq + Gemini)
 assets/  analytics.js  brand.js  filegen.js  firebase-config.js  firebase.js  lang.js  styles.css
 assets/  projects-data.js  projects-lib.js  sim.js  simui.js  chat-extras.js  chat-extras.css  landing-extras.js   ← Projects Library (see below)
+root/    shared.html  firestore.rules      assets/  shared.js  shared.css      ← Conversation sharing (see below)
 assets/brand/  logo-mark.svg  logo-mark-light.svg  logo-full.svg  og-image.png  icon-192.png  icon-512.png  icon-maskable-512.png  favicon-16/32/48.png
 ```
 (`assets/updates.js` no longer exists — delete it from the repo if you still have it.)
@@ -63,3 +64,8 @@ Bump `APP_VERSION` (assets/lang.js) and `API_VERSION` (api/chat.js) to the same 
 
 ## Projects Library (Phase 2.1)
 `assets/projects-data.js` is the project catalogue (data only). Each project has a `status`: `interactive` (opens in the library with a real schematic, editable values, **Run simulation**, **Reset**, results, equations and explanations — runs in the browser with **no AI request**), `preview` (explanation only) or `unsupported` (TRIAC / Thyristor: illustration only, **not simulated**, because `assets/sim.js` has no model for these devices). An interactive project binds to an existing template of `assets/simui.js` with `sim: { template, params? }`. `assets/projects-lib.js` is the library UI (opened from the chat sidebar, or from the landing page with `chat.html?project=<id>`). To add a project that the engine already supports, add one entry to `ER_PROJECTS` plus its `LIB` block (status, template, explanations) in `projects-data.js`; no other file changes.
+
+## Conversation sharing (Phase 2.2)
+Share dialog (chat page) → `shares/{shareId}` (long random id; `perm` view|edit; `active`) + `chats/{chatId}/members/{uid}` (a visitor proves he knows an ACTIVE share id of that chat) + the existing `chats/{chatId}/messages` stream (one stream for owner and everyone). The link is `shared.html?s=<shareId>`. **All access control lives in `firestore.rules`** (publish it!): visitors read only through an active share; editors may only add plain-text `user` messages with their own `authorUid`; nobody but the owner updates/deletes anything; revoking (`active=false`) cuts access at once. No backend, no Admin SDK, no Vercel variable is involved.
+**One-time Firebase setup:** (1) publish `firestore.rules`; (2) Authentication → Sign-in method → enable **Anonymous** (lets visitors open a View-only link without registering; without it they are asked to sign in with Google). Anonymous accounts are hidden from the rest of the app (`watchAuth` reports them as guests; `getIdToken` returns null for them).
+Tests: `python tests/rules-sharing.py` (rules, local interpreter), `python tests/e2e-sharing.py` (browser + fake Firestore enforcing the real rules). These are NOT the Firebase emulator — see the header of `tests/fs_sim.py`.
