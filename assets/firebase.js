@@ -4,7 +4,7 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signOut,
   onAuthStateChanged, browserLocalPersistence, setPersistence,
   createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  updateProfile, sendPasswordResetEmail,
+  updateProfile, sendPasswordResetEmail, signInAnonymously,
   EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
@@ -66,14 +66,15 @@ export function resetPassword(email) {
 // automatically when it's close to expiry; forceRefresh=true fetches a brand-new one.
 export async function getIdToken(forceRefresh = false) {
   const u = auth.currentUser;
-  return u ? u.getIdToken(forceRefresh) : null;
+  // An anonymous account (created only to open a shared "View only" link) is NOT a signed-in student: it gets no token for /api/chat.
+  return u && !u.isAnonymous ? u.getIdToken(forceRefresh) : null;
 }
 
 // ---- Account settings ----
 // What the settings page needs to know about the signed-in student.
 export function getAccountInfo() {
   const u = auth.currentUser;
-  if (!u) return null;
+  if (!u || u.isAnonymous) return null;
   const ids = (u.providerData || []).map(p => p.providerId);
   return { uid: u.uid, email: u.email, displayName: u.displayName, hasPassword: ids.includes("password"), hasGoogle: ids.includes("google.com") };
 }
@@ -104,7 +105,10 @@ export function signOutUser() {
 }
 
 export function watchAuth(callback) {
-  return onAuthStateChanged(auth, user => {
+  return onAuthStateChanged(auth, rawUser => {
+    // A visitor who only opened a shared link is signed in anonymously behind the scenes. For every page of the app
+    // (chat, login, settings…) that visitor is still a guest, so guest mode behaves exactly as before.
+    const user = rawUser && !rawUser.isAnonymous ? rawUser : null;
     // Remember (in this browser only) whether someone is signed in, so the public pages — home, About… — can show
     // "Open chat" instead of "Login" without loading Firebase. Real access is always decided by Firebase itself.
     try { localStorage.setItem('erSignedIn', user ? '1' : '0'); } catch (e) {}
@@ -184,11 +188,26 @@ export function renameChat(chatId, title) {
   return updateDoc(doc(db, "chats", chatId), { title });
 }
 
+// Deleting a chat also deletes its share links and the list of people who opened them (best effort: if this part fails,
+// the chat is still deleted — and a share whose chat is gone grants nothing, because its messages no longer exist).
+async function deleteSharingOf(chatId) {
+  try {
+    const u = auth.currentUser;
+    if (u) {
+      const shares = await getDocs(query(collection(db, "shares"), where("ownerUid", "==", u.uid), where("chatId", "==", chatId)));
+      for (const s of shares.docs) await deleteDoc(s.ref);
+    }
+    const members = await getDocs(collection(db, "chats", chatId, "members"));
+    if (!members.empty) { const b = writeBatch(db); members.forEach(m => b.delete(m.ref)); await b.commit(); }
+  } catch (e) { console.warn("Share cleanup skipped:", e); }
+}
+
 export async function deleteChat(chatId) {
   const msgsSnap = await getDocs(collection(db, "chats", chatId, "messages"));
   const batch = writeBatch(db);
   msgsSnap.forEach(m => batch.delete(m.ref));
   if (!msgsSnap.empty) await batch.commit();
+  await deleteSharingOf(chatId);
   await deleteDoc(doc(db, "chats", chatId));
 }
 
@@ -199,6 +218,100 @@ export async function deleteAllChats(uid) {
     const batch = writeBatch(db);
     msgsSnap.forEach(m => batch.delete(m.ref));
     if (!msgsSnap.empty) await batch.commit();
+    await deleteSharingOf(chatDoc.id);
     await deleteDoc(chatDoc.ref);
   }
+}
+
+// ---- Conversation sharing (Phase 2.2) ----
+// Data model (rules in firestore.rules):
+//   shares/{shareId}                { chatId, ownerUid, ownerName, perm:'view'|'edit', active, title, createdAt, updatedAt }
+//   chats/{chatId}/members/{uid}    { shareId, joinedAt }   written by the visitor; accepted only for an ACTIVE share of that chat
+//   chats/{chatId}/messages/{id}    the one shared message stream; editors add { role:'user', text, authorUid, authorName, createdAt }
+// The link is  shared.html?s=<shareId>.  The id is 192 random bits. Revoking sets active=false; every read/write is re-checked by
+// the rules against that flag, so access stops at once. Nothing here is trusted by the rules — they re-validate everything.
+function newShareId() {
+  const bytes = new Uint8Array(24); crypto.getRandomValues(bytes);
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");   // 32 URL-safe characters
+}
+
+// The owner's current active link for a chat (or null).
+export async function getActiveShare(uid, chatId) {
+  const snap = await getDocs(query(collection(db, "shares"), where("ownerUid", "==", uid), where("chatId", "==", chatId), where("active", "==", true)));
+  const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  list.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  return list[0] || null;
+}
+
+// Creates a new link (older active links of the same chat are revoked first: one active link per chat). Returns the share id.
+export async function createShare(chatId, perm, title, ownerName) {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) throw new Error("not_signed_in");
+  if (perm !== "view" && perm !== "edit") throw new Error("bad_permission");
+  const old = await getActiveShare(u.uid, chatId);
+  if (old) await revokeShare(old.id);
+  const id = newShareId();
+  await setDoc(doc(db, "shares", id), {
+    chatId, ownerUid: u.uid, ownerName: String(ownerName || "").slice(0, 80), perm, active: true,
+    title: String(title || "").slice(0, 120), createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  trackEvent("share_created", { perm });
+  return id;
+}
+
+export function setSharePerm(shareId, perm) {
+  if (perm !== "view" && perm !== "edit") return Promise.reject(new Error("bad_permission"));
+  trackEvent("share_permission_changed", { perm });
+  return updateDoc(doc(db, "shares", shareId), { perm, updatedAt: serverTimestamp() });
+}
+
+export function syncShareTitle(shareId, title) {
+  return updateDoc(doc(db, "shares", shareId), { title: String(title || "").slice(0, 120), updatedAt: serverTimestamp() });
+}
+
+// Revoking is final: the record is kept (so a visitor sees "revoked", not "invalid") but its details are blanked.
+export function revokeShare(shareId) {
+  trackEvent("share_revoked");
+  return updateDoc(doc(db, "shares", shareId), { active: false, title: "", ownerName: "", updatedAt: serverTimestamp() });
+}
+
+// For visitors (no sign-in needed): read the small share record. null = no such link.
+export async function getShare(shareId) {
+  const s = await getDoc(doc(db, "shares", shareId));
+  return s.exists() ? { id: s.id, ...s.data() } : null;
+}
+export function watchShare(shareId, onData, onError) {
+  return onSnapshot(doc(db, "shares", shareId), s => onData(s.exists() ? { id: s.id, ...s.data() } : null), err => onError && onError(err));
+}
+
+// Visitors who are not signed in get an anonymous account (view-only experience, no registration). Returns the user.
+export async function signInViewer() {
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
+// Raw auth state, INCLUDING anonymous visitors (watchAuth hides them from the rest of the app).
+export function watchAuthRaw(callback) { return onAuthStateChanged(auth, callback); }
+
+// "I opened this link": proves to the rules that I know an active share id of this chat.
+export function joinShare(chatId, shareId) {
+  const u = auth.currentUser;
+  if (!u) return Promise.reject(new Error("not_signed_in"));
+  return setDoc(doc(db, "chats", chatId, "members", u.uid), { shareId, joinedAt: serverTimestamp() });
+}
+
+export function watchSharedMessages(chatId, onData, onError) {
+  const q = query(collection(db, "chats", chatId, "messages"), orderBy("createdAt", "asc"));
+  return onSnapshot(q, snap => onData(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err => onError && onError(err));
+}
+
+// An editor adds ONE new plain-text message. (Rules: role 'user', 1–8000 chars, authorUid = me, no attachments.)
+export function addSharedMessage(chatId, text, authorName) {
+  const u = auth.currentUser;
+  if (!u || u.isAnonymous) return Promise.reject(new Error("not_signed_in"));
+  trackEvent("shared_message_sent");
+  return addDoc(collection(db, "chats", chatId, "messages"), {
+    role: "user", text: String(text), createdAt: serverTimestamp(), authorUid: u.uid, authorName: String(authorName || "").slice(0, 60) || "?"
+  });
 }
