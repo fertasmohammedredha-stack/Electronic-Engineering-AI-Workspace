@@ -34,5 +34,21 @@
 .er-perm:has(input:checked){border-color:var(--blue); background:color-mix(in srgb,var(--blue) 8%,transparent)}
 .er-perm b{display:block; font-size:14px} .er-perm small{color:var(--ink-soft); font-size:12.5px}
 .er-modal-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:14px}
+.er-share-body{display:flex; flex-direction:column; gap:8px}
+.er-share-status{display:inline-flex; align-items:center; gap:8px; align-self:flex-start; font:600 12px 'JetBrains Mono',monospace; padding:4px 10px; border-radius:999px; border:1px solid var(--line-strong); color:var(--ink-soft)}
+.er-share-status.on{color:var(--ok); border-color:var(--ok)}
+.er-share-link{display:flex; gap:8px; align-items:center}
+.er-share-link input{flex:1; min-width:0; box-sizing:border-box; background:var(--bg); color:var(--ink); border:1px solid var(--line-strong); border-radius:10px; padding:9px 10px; font:500 12.5px 'JetBrains Mono',monospace; text-align:start}
+.er-share-link input:focus-visible,.er-modal-card button:focus-visible,.er-perm input:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.er-share-msg{min-height:18px; font-size:13px; color:var(--ink-soft)} .er-share-msg.ok{color:var(--ok)} .er-share-msg.err{color:var(--danger)}
+.er-share-confirm{border:1px solid var(--danger); border-radius:12px; padding:10px 12px; background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
+.er-share-confirm p{margin:0 0 4px; font-size:13.5px} .er-share-confirm small{color:var(--ink-soft); font-size:12.5px}
+.er-danger{color:var(--danger); border-color:color-mix(in srgb,var(--danger) 55%,var(--line-strong))}
+.er-danger-solid{background:var(--danger) !important; border-color:transparent !important; color:#fff !important}
+.er-modal-card{max-height:calc(100dvh - 32px); overflow:auto}
+.er-modal-actions{flex-wrap:wrap}
+.bubble-author{display:flex; align-items:center; gap:6px; font:600 11.5px 'JetBrains Mono',monospace; color:var(--cyan); margin-bottom:4px}
+.bubble-author i{width:8px; height:8px; border-radius:50%; background:currentColor; flex:none}
+.bubble-author small{font:500 10.5px 'JetBrains Mono',monospace; color:var(--ink-soft); border:1px solid var(--line-strong); border-radius:999px; padding:0 6px}
 .er-pending{font-size:12.5px; color:var(--ink-soft); border:1px dashed var(--line-strong); border-radius:10px; padding:8px 10px; margin-top:6px}
 @media (prefers-reduced-motion:reduce){.er-projects summary .chev{transition:none}}
