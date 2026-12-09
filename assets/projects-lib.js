@@ -82,6 +82,14 @@
 .erl-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
 .erl-status{min-height:20px;margin:6px 0 8px;font-size:12.5px;color:var(--ink-soft)} .erl-status.err{color:var(--danger,#ff5a6e)} .erl-status.ok{color:var(--ok)}
 .erl-results.stale .sim-reads,.erl-results.stale .sim-plots{opacity:.45}
+.erl-steps{margin-top:8px} .erl-steps h4{margin:0 0 6px}
+.erl-steps ol{margin:0; padding-inline-start:20px; display:grid; gap:5px; font:500 12px 'JetBrains Mono',monospace; color:var(--ink); direction:ltr; text-align:left; overflow-wrap:anywhere}
+.erl-ex{border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; background:var(--bg)}
+.erl-ex p{margin:0 0 8px; font-size:13.5px}
+.erl-ex-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.erl-ex-row input{flex:1; min-width:120px; box-sizing:border-box; background:var(--surface); color:var(--ink); border:1px solid var(--line-strong); border-radius:8px; padding:7px 9px; font:600 13px 'JetBrains Mono',monospace; direction:ltr; text-align:end}
+.erl-ex-row input:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+.erl-ex-msg{min-height:18px; margin-top:6px; font-size:13px; color:var(--ink-soft)} .erl-ex-msg.ok{color:var(--ok)} .erl-ex-msg.err{color:var(--danger,#ff5a6e)}
 .erl-note{border:1px dashed var(--line-strong);border-radius:10px;padding:10px 12px;font-size:13.5px;color:var(--ink-soft);margin-top:12px}
 .erl-note.warn{border-color:var(--red);color:var(--ink)}
 .erl-theory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
@@ -280,7 +288,9 @@
     const chips = mk('div', 'sim-reads'), notes = mk('div', 'sim-notes'), plotsWrap = mk('div', 'sim-card erl-plain'); plotsWrap.dir = 'ltr';
     const plots = mk('div', 'sim-plots'); plotsWrap.appendChild(plots);
     chips.id = 'erlReads'; notes.id = 'erlNotes'; plots.id = 'erlPlots';
-    results.append(chips, notes, plotsWrap); resBox.appendChild(results); right.appendChild(resBox);
+    const stepsBox = mk('div', 'erl-steps'); stepsBox.id = 'erlSteps'; stepsBox.hidden = true;
+    const stepsOl = mk('ol'); stepsBox.append(mk('h4', '', L('الحساب خطوة بخطوة', 'Step-by-step calculation')), stepsOl);
+    results.append(chips, notes, stepsBox, plotsWrap); resBox.appendChild(results); right.appendChild(resBox);
 
     function runNow() {
       let allOk = true; rows.forEach(r => { if (!r.commit()) allOk = false; });   // also validates a value typed but not yet committed
@@ -288,8 +298,9 @@
       let r; try { r = ui.runTemplate(def, params); } catch (e) { r = { ok: false, readouts: [], plots: [], notes: [String(e && e.message || e)] }; }
       chips.textContent = ''; (r.readouts || []).forEach(x => { const c = mk('div', 'sim-chip'); c.append(mk('b', '', x.l), mk('span', '', x.v)); chips.appendChild(c); });
       plots.innerHTML = (r.plots || []).join('');                 // SVG text produced by the engine from numbers only
-      notes.textContent = ''; const ns = (r.notes || []).slice(); if (!r.ok) ns.unshift(L('⚠️ لم يتقارب الحل لهذه القيم. جرّب قيماً أخرى.', '⚠️ The solver did not converge for these values. Try other values.'));
+      notes.textContent = ''; const ns = (r.notes || []).slice(); if (!r.ok && !r.err && !r.invalid) ns.unshift(L('⚠️ لم يتقارب الحل لهذه القيم. جرّب قيماً أخرى.', '⚠️ The solver did not converge for these values. Try other values.'));
       ns.forEach(t => notes.appendChild(mk('div', '', String(t))));
+      stepsOl.textContent = ''; (r.steps || []).forEach(t => stepsOl.appendChild(mk('li', '', String(t)))); stepsBox.hidden = !(r.steps && r.steps.length);
       if (r.svg) schHost.innerHTML = r.svg;
       cur.dirty = false; results.classList.remove('stale');
       setStatus(r.ok ? 'ok' : 'err', r.ok ? L('اكتملت المحاكاة.', 'Simulation complete.') : L('انتهت المحاكاة مع تحذير.', 'Simulation finished with a warning.'));
@@ -300,6 +311,41 @@
       params.forEach((q, i) => { q.val = defaults[i]; }); rows.forEach(r => { r.clearErr(); r.sync(); }); delete saved[p.id];
       drawSchematic(); runNow(); setStatus('ok', L('أُعيدت القيم الافتراضية وشُغّلت المحاكاة.', 'Default values restored and the simulation re-run.'));
     });
+    // ---- exercises (data: info.exercises; the right answer is computed by the template's own calc(), never typed in by hand) ----
+    function buildExercises() {
+      const box = mk('div', 'erl-box'); box.id = 'erlExercises'; box.style.marginTop = '14px'; box.appendChild(mk('h4', '', L('تمارين', 'Exercises')));
+      const baseVals = () => { const o = {}; params.forEach((q, i) => { o[q.k] = defaults[i]; }); return o; };
+      const loadSet = (set) => {
+        params.forEach(q => { if (isNum(set[q.k])) q.val = Math.min(Math.max(set[q.k], q.min), q.max); });
+        rows.forEach(r => { r.clearErr(); r.sync(); }); remember(); drawSchematic(); runNow();
+      };
+      p.info.exercises.forEach((ex, n) => {
+        const w = mk('div', 'erl-ex'); w.setAttribute('data-ex', ex.id);
+        const qn = mk('p', '', (n + 1) + '. ' + pick(ex.q));
+        const inp = mk('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.placeholder = L('مثال: 6m أو 0.006', 'e.g. 6m or 0.006'); inp.setAttribute('aria-label', L('إجابتك', 'Your answer') + ' ' + (n + 1));
+        const load = mk('button', 'erl-btn', L('حمّل هذه القيم', 'Load these values')); load.type = 'button';
+        const chk = mk('button', 'erl-btn primary', L('تحقق', 'Check')); chk.type = 'button';
+        const sol = mk('button', 'erl-btn', L('أظهر الحل', 'Show solution')); sol.type = 'button';
+        const msg = mk('div', 'erl-ex-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
+        const say = (t, k) => { msg.textContent = t; msg.className = 'erl-ex-msg' + (k ? ' ' + k : ''); };
+        const expected = () => def.calc(Object.assign(baseVals(), ex.set))[ex.ask];
+        const nm = ex.ask === 'Ptot' ? 'P' : ex.ask;
+        load.addEventListener('click', () => { loadSet(ex.set); say(L('حُمّلت القيم: غيّر الأرقام وراقب الخطوات.', 'Values loaded. Work it out, then check your answer.')); inp.focus(); });
+        chk.addEventListener('click', () => {
+          const v = parseValue(inp.value);
+          if (!isNum(v)) { say(L('أدخل رقماً، مثل 6m أو 0.006.', 'Enter a number, for example 6m or 0.006.'), 'err'); return; }
+          const want = expected();
+          if (Math.abs(v - want) <= 0.02 * Math.abs(want)) say('✅ ' + L('صحيح! ', 'Correct! ') + nm + ' = ' + ui.eng(want, ex.unit), 'ok');
+          else say(L('ليست الإجابة الصحيحة بعد. تلميح: ', 'Not quite yet. Hint: ') + pick(ex.hint), 'err');
+        });
+        sol.addEventListener('click', () => { loadSet(ex.set); say(L('الجواب: ', 'Answer: ') + nm + ' = ' + ui.eng(expected(), ex.unit) + ' — ' + L('الخطوات في «النتائج».', 'see the step-by-step calculation in Results.'), 'ok'); });
+        const row = mk('div', 'erl-ex-row'); row.append(load, inp, chk, sol);
+        w.append(qn, row, msg); box.appendChild(w);
+      });
+      right.appendChild(box);
+    }
+    if (p.info && p.info.exercises && typeof def.calc === 'function') buildExercises();
+
     drawSchematic(); runNow(); setStatus('', L('نتائج القيم الحالية. غيّر القيم ثم اضغط «شغّل المحاكاة».', 'Results for the current values. Change values, then press "Run simulation".'));
   }
 
