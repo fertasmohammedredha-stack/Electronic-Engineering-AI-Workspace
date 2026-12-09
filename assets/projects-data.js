@@ -38,8 +38,8 @@
   const ART = {
     /* V = R·I : DC source, one resistor, current arrow */
     ohm: svg(W([20,16],[44,16]) + P('R',44,16,116,16,'hl') + W([116,16],[140,16],[140,86],[20,86]) + P('DC',20,86,20,16,'src') + arrow(66,10,94,10) + T('I',80,5,'middle') + T('R',80,34,'middle') + T('V',16,9,'middle') + T('V = R·I',80,102,'middle')),
-    /* KVL / KCL : voltage divider with a labelled node */
-    laws: svg(P('DC',16,90,16,16,'src') + W([16,16],[34,16]) + P('R',34,16,86,16,'hl') + W([86,16],[110,16]) + dot(110,16) + W([110,16],[146,16]) + P('R',110,16,110,80,'hl') + W([110,80],[110,90],[16,90]) + arrow(88,10,106,10) + arrow(118,30,118,48) + T('R1',60,32,'middle') + T('R2',126,50) + T('Vout',116,8,'start') + T('V',16,9,'middle') + T('ΣI = 0',54,60,'middle') + T('ΣV = 0',54,78,'middle')),
+    /* Circuit laws: R1 in series with R2 || R3 (the circuit of the 'series_parallel' template) */
+    laws: svg(P('DC',16,90,16,16,'src') + W([16,16],[30,16]) + P('R',30,16,84,16,'hl') + W([84,16],[104,16],[140,16]) + dot(104,16) + P('R',104,16,104,80,'hl') + P('R',140,16,140,80,'hl') + W([104,80],[104,90],[16,90]) + W([140,80],[140,90],[104,90]) + dot(104,90) + T('R1',57,32,'middle') + T('R2',112,50) + T('R3',148,50) + T('ΣI = 0',104,9,'middle') + T('ΣV = 0',58,70,'middle') + T('V',16,9,'middle')),
     /* Graetz bridge: 4 diodes, AC source on the outer loop, load inside the diamond */
     graetz: svg(W([34,57],[34,12],[71,12]) + P('AC',71,12,89,12,'src') + W([89,12],[126,12],[126,57]) + P('D',34,57,80,26) + P('D',126,57,80,26) + P('D',80,88,34,57) + P('D',80,88,126,57) + dot(80,26) + dot(80,88) + P('R',80,26,80,88,'hl') + T('+',90,22) + T('–',90,100) + T('RL',88,60) + T('D1',52,26,'end') + T('D2',108,26) + T('D3',52,96,'end') + T('D4',108,96)),
     /* Inverting op-amp */
@@ -61,8 +61,8 @@
   window.ER_PROJECTS = [
     D('ohm','beginner',['V = R·I','Series','Divider'],"Ohm's Law / Voltage Divider",'قانون أوم / مقسّم الجهد','Voltage, current and resistance in a series loop, and the divided output voltage.','الجهد والتيار والمقاومة في حلقة تسلسلية، والجهد المقسَّم عند الخرج.',
       "Simulate Ohm's law: a voltage source and one resistor, with sliders for V and R, and explain V = R·I step by step.",'اشرح قانون أوم مع محاكاة بمنزلقات للجهد والمقاومة، خطوة بخطوة.'),
-    D('laws','beginner',['KVL','KCL','Divider'],'Fundamental electronics laws','القوانين الأساسية في الإلكترونيك','Kirchhoff laws and the voltage divider on a worked circuit.','قوانين كيرشوف ومقسّم الجهد على دارة محلولة.',
-      'Explain Kirchhoff voltage and current laws with a voltage divider example and an interactive simulation.','اشرح قانوني كيرشوف مع مثال مقسّم جهد ومحاكاة تفاعلية.'),
+    D('laws','beginner',['Ohm','KVL','KCL','Power'],'Fundamental electronics laws','القوانين الأساسية في الإلكترونيك',"Ohm's law, KVL, KCL, power and series/parallel resistance on one circuit, calculated step by step.",'قانون أوم وKVL وKCL والاستطاعة والمقاومات على التوالي والتوازي على دارة واحدة، بحساب خطوة بخطوة.',
+      "Explain Ohm's law, KVL, KCL and power with a series-parallel circuit, step by step, with an interactive simulation.",'اشرح قانون أوم وKVL وKCL والاستطاعة بدارة توالٍ وتوازٍ خطوة بخطوة مع محاكاة تفاعلية.'),
     D('rc-lowpass','beginner',['Filter','fc','Bode'],'RC low-pass filter','مرشح تمرير منخفض RC','A resistor and a capacitor that pass low frequencies and attenuate high ones.','مقاومة ومكثف يمرّران الترددات المنخفضة ويُضعفان العالية.',
       'Explain an RC low-pass filter: cutoff frequency, gain and phase, with a simulation.','اشرح مرشح التمرير المنخفض RC: تردد القطع والربح والطور مع محاكاة.'),
     D('rc-highpass','beginner',['Filter','fc','Bode'],'RC high-pass filter','مرشح تمرير عالٍ RC','A capacitor and a resistor that block low frequencies and pass high ones.','مكثف ومقاومة يحجبان الترددات المنخفضة ويمرّران العالية.',
@@ -100,12 +100,31 @@
       }
     },
     laws: {
-      status: 'preview',
+      status: 'interactive',
+      sim: { template: 'series_parallel' },
       info: {
-        about: { en: 'Kirchhoff\'s current and voltage laws, illustrated on a voltage divider.', ar: 'قانونا كيرشوف للتيار والجهد، موضَّحان على مقسّم جهد.' },
-        missing: { en: 'This card has no simulation of its own. Open "Ohm\'s Law / Voltage Divider" to experiment with the same circuit, or ask the AI for a worked explanation.', ar: 'لا تحتوي هذه البطاقة على محاكاة خاصة بها. افتح «قانون أوم / مقسّم الجهد» لتجرّب الدارة نفسها، أو اطلب من الذكاء الاصطناعي شرحاً محلولاً.' },
-        see: 'ohm',
-        eq: [E('ΣI = 0 (at a node)', 'KCL: currents at a node sum to zero', 'KCL: مجموع التيارات عند عقدة يساوي صفراً'), E('ΣV = 0 (around a loop)', 'KVL: voltages around a loop sum to zero', 'KVL: مجموع الجهود حول حلقة يساوي صفراً'), E('Vout = Vin · R2 / (R1 + R2)', 'Voltage divider', 'مقسّم الجهد')]
+        about: { en: 'One circuit, five laws: a source feeds R1 in series with the parallel pair R2 ∥ R3. Change Vin and the resistors, and see Ohm\'s law, KVL, KCL, power and the series/parallel equivalent resistance worked out step by step, then checked against the simulator.', ar: 'دارة واحدة وخمسة قوانين: مصدر يغذّي R1 على التسلسل مع الزوج المتوازي R2 ∥ R3. غيّر Vin والمقاومات وشاهد قانون أوم وKVL وKCL والاستطاعة والمقاومة المكافئة للتوالي والتوازي تُحسب خطوة بخطوة ثم تُقارَن بحل المحاكي.' },
+        how: {
+          en: ['Series: the same current flows through R1 and through the parallel part, so the resistances add (Req = R1 + R2∥R3).', 'Parallel: R2 and R3 share the same voltage, so their currents add up at the node (KCL) and R2∥R3 is always smaller than the smaller of the two.', 'KVL: around the loop the source voltage equals the voltage across R1 plus the voltage across R2∥R3.', 'Power: every resistor turns V·I into heat, and the source power equals the sum of the resistor powers.'],
+          ar: ['التوالي: يمرّ التيار نفسه في R1 وفي الجزء المتوازي، فتُجمع المقاومات (Req = R1 + R2∥R3).', 'التوازي: لـ R2 وR3 الجهد نفسه، فتُجمع تياراتهما عند العقدة (KCL) وتكون R2∥R3 دائماً أصغر من الأصغر بينهما.', 'KVL: حول الحلقة يساوي جهد المصدر جهد R1 زائد جهد R2∥R3.', 'الاستطاعة: تحوّل كل مقاومة V·I إلى حرارة، وتساوي استطاعة المصدر مجموع استطاعات المقاومات.']
+        },
+        eq: [E('V = R · I', 'Ohm\'s law', 'قانون أوم'), E('ΣI = 0  →  I = I2 + I3', 'KCL at node a', 'KCL عند العقدة a'), E('ΣV = 0  →  Vin = V1 + V(R2∥R3)', 'KVL around the loop', 'KVL حول الحلقة'), E('P = V · I = I² · R = V² / R', 'Electrical power', 'الاستطاعة الكهربائية'), E('Rseries = R1 + R2 + …', 'Series resistance', 'المقاومة على التوالي'), E('1 / Rparallel = 1/R2 + 1/R3', 'Parallel resistance', 'المقاومة على التوازي')],
+        tips: {
+          en: ['Make R2 = R3: the total current splits equally (I2 = I3 = I/2) and R2∥R3 = R2/2.', 'Raise R3 a lot: its branch current falls towards 0 and R2∥R3 approaches R2 (watch the plot).', 'Double Vin: every voltage and current doubles, but every power is multiplied by 4.', 'Check the KVL, KCL and power lines in the results: they must always hold.'],
+          ar: ['اجعل R2 = R3: ينقسم التيار الكلي بالتساوي (I2 = I3 = I/2) وتصبح R2∥R3 = R2/2.', 'ارفع R3 كثيراً: يتجه تيار فرعها نحو 0 وتقترب R2∥R3 من R2 (راقب المنحنى).', 'ضاعف Vin: تتضاعف كل الجهود والتيارات، لكن تتضاعف كل الاستطاعات أربع مرات.', 'تحقق من أسطر KVL وKCL والاستطاعة في النتائج: يجب أن تتحقق دائماً.']
+        },
+        exercises: [
+          { id: 'ex1', ask: 'I', unit: 'A', set: { Vin: 12, R1: 1000, R2: 2000, R3: 2000 },
+            q: { en: 'With Vin = 12 V, R1 = 1 kΩ and R2 = R3 = 2 kΩ, what is the total current I?', ar: 'عندما Vin = 12 V وR1 = 1 kΩ وR2 = R3 = 2 kΩ، ما التيار الكلي I؟' },
+            hint: { en: 'First find R2∥R3, then Req = R1 + R2∥R3, then I = Vin / Req.', ar: 'أوجد أولاً R2∥R3 ثم Req = R1 + R2∥R3 ثم I = Vin / Req.' } },
+          { id: 'ex2', ask: 'I3', unit: 'A', set: { Vin: 20, R1: 1000, R2: 3000, R3: 6000 },
+            q: { en: 'With Vin = 20 V, R1 = 1 kΩ, R2 = 3 kΩ and R3 = 6 kΩ, what current flows through R3?', ar: 'عندما Vin = 20 V وR1 = 1 kΩ وR2 = 3 kΩ وR3 = 6 kΩ، ما التيار المار في R3؟' },
+            hint: { en: 'Find the voltage across the parallel part with KVL (Vin − I·R1), then I3 = V / R3.', ar: 'أوجد جهد الجزء المتوازي بـ KVL (Vin − I·R1) ثم I3 = V / R3.' } },
+          { id: 'ex3', ask: 'Ptot', unit: 'W', set: { Vin: 12, R1: 1000, R2: 1000, R3: 1000 },
+            q: { en: 'With Vin = 12 V and R1 = R2 = R3 = 1 kΩ, how much power does the source deliver?', ar: 'عندما Vin = 12 V وR1 = R2 = R3 = 1 kΩ، ما الاستطاعة التي يقدّمها المصدر؟' },
+            hint: { en: 'P = Vin · I, with I = Vin / Req.', ar: 'P = Vin · I مع I = Vin / Req.' } }
+        ],
+        model: { en: 'Ideal resistors and an ideal voltage source. The simulator and the formulas must agree; if they ever differ, a warning is shown.', ar: 'مقاومات ومصدر جهد مثاليان. يجب أن يتطابق حل المحاكي مع المعادلات؛ وإن اختلفا تظهر رسالة تحذير.' }
       }
     },
     'rc-lowpass': {
