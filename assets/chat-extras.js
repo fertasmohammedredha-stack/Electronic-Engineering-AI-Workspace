@@ -89,12 +89,16 @@
     }
     if(!chatId){ body.append(mk('div', 'er-pending', tr('shNeedChat'))); actions.append(closeBtn); closeBtn.focus(); return; }
 
-    let share = null, busy = false, msgTimer = 0;
+    // COLLABORATIVE SHARING (View only / Can edit selector) — TEMPORARILY DISABLED — RESERVED FOR FUTURE DEVELOPMENT.
+    // The selector below is still built, but stays hidden unless COLLAB_SHARING_ENABLED (assets/firebase.js) is true. While it is false
+    // the dialog is a single "Share conversation" read-only link: create, copy, revoke.
+    let share = null, busy = false, msgTimer = 0, collab = false;
     const status = mk('div', 'er-share-status'); status.id = 'erShStatus'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
     const msg = mk('div', 'er-share-msg'); msg.id = 'erShMsg'; msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
     const say = (text, kind) => { clearTimeout(msgTimer); msg.textContent = text || ''; msg.className = 'er-share-msg' + (kind ? ' ' + kind : ''); if(text && kind === 'ok') msgTimer = setTimeout(() => { msg.textContent = ''; }, 4000); };
     const radios = {};
-    const permBox = mk('div', 'er-share-perms');
+    const permBox = mk('div', 'er-share-perms'); permBox.hidden = true;                // shown only when collaborative sharing is enabled
+    const roNote = mk('div', 'er-pending', tr('shViewD')); roNote.id = 'erShReadOnly';  // what the single (read-only) link means
     [['view', tr('shViewT'), tr('shViewD')], ['edit', tr('shEditT'), tr('shEditD')]].forEach(([v, t, d]) => {
       const l = mk('label', 'er-perm'); const r = document.createElement('input'); r.type = 'radio'; r.name = 'erPerm'; r.value = v; r.id = 'erPerm-' + v; radios[v] = r;
       const w = mk('div'); w.append(mk('b', '', t), mk('small', '', d)); l.append(r, w); permBox.appendChild(l);
@@ -109,17 +113,17 @@
     const createBtn = mk('button', 'btn-primary', tr('shCreate')); createBtn.type = 'button'; createBtn.id = 'erShCreate';
     const updateBtn = mk('button', 'btn-primary', tr('shUpdatePerm')); updateBtn.type = 'button'; updateBtn.id = 'erShUpdate';
     const revokeBtn = mk('button', 'btn-ghost er-danger', tr('shRevoke')); revokeBtn.type = 'button'; revokeBtn.id = 'erShRevoke';
-    body.append(status, permBox, linkRow, confirmBox, mk('div', 'er-pending', tr('shNote')), msg);
+    body.append(status, permBox, roNote, linkRow, confirmBox, mk('div', 'er-pending', tr('shNote')), msg);
     actions.append(closeBtn, revokeBtn, updateBtn, createBtn);
 
-    function selectedPerm(){ return radios.edit.checked ? 'edit' : 'view'; }
+    function selectedPerm(){ return collab && radios.edit.checked ? 'edit' : 'view'; }   // [collaborative sharing disabled: always 'view']
     function refresh(){
       const loaded = share !== undefined;
       status.className = 'er-share-status' + (share ? ' on' : '');
-      status.textContent = !loaded ? tr('shWorking') : share ? (share.perm === 'edit' ? tr('shSharedEdit') : tr('shSharedView')) : tr('shNotShared');
+      status.textContent = !loaded ? tr('shWorking') : share ? ((collab && share.perm === 'edit') ? tr('shSharedEdit') : tr('shSharedView')) : tr('shNotShared');
       linkRow.hidden = !share;
       if(share) linkIn.value = shareLink(share.id);
-      createBtn.hidden = !!share; revokeBtn.hidden = !share; updateBtn.hidden = !(share && share.perm !== selectedPerm());
+      createBtn.hidden = !!share; revokeBtn.hidden = !share; updateBtn.hidden = !(collab && share && share.perm !== selectedPerm());
       [createBtn, updateBtn, revokeBtn, copyBtn, radios.view, radios.edit].forEach(b => { b.disabled = busy; });
     }
     const run = async (fn, okText) => {
@@ -155,7 +159,10 @@
     (async () => {
       try {
         const fb = await fbp(); const found = await fb.getActiveShare(user.uid, chatId);
+        collab = fb.COLLAB_SHARING_ENABLED === true; permBox.hidden = !collab; roNote.hidden = collab;
         share = found || null;
+        // A link created earlier as "Can edit" is made read-only now (the owner's own action, by opening this dialog), so nobody can keep writing.
+        if(share && !collab && share.perm === 'edit'){ try { await fb.setSharePerm(share.id, 'view'); share.perm = 'view'; say(tr('shCollabOff')); } catch(e){ console.error('Could not make the link read-only:', e); share.perm = 'view'; } }
         if(share){ radios[share.perm === 'edit' ? 'edit' : 'view'].checked = true; if(st.title && share.title !== st.title) fb.syncShareTitle(share.id, st.title).catch(() => {}); }
       } catch(e){ console.error('Loading share state failed:', e); share = null; say(errText(e), 'err'); }
       busy = false; refresh(); radios[share && share.perm === 'edit' ? 'edit' : 'view'].focus();
