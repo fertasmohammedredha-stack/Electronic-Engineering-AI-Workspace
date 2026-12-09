@@ -151,6 +151,52 @@
     },
   };
 
+  // ---- 1b. Circuit laws: R1 in series with (R2 ∥ R3) — Ohm's law, KVL, KCL, power, series/parallel equivalence ----
+  // The simulator solves the circuit; the formulas are evaluated separately and shown step by step, and the two are compared.
+  T.series_parallel = {
+    title: () => L('قوانين الدارات: توالٍ وتوازٍ', 'Circuit laws: series + parallel'), h: 140,
+    P: [P('Vin', 'V', 1, 24, 12), P('R1', 'Ω', 100, 1e5, 1000, true), P('R2', 'Ω', 100, 1e5, 2000, true), P('R3', 'Ω', 100, 1e5, 2000, true)],
+    net: p => [Vs('V1', 'in', '0', dc(p.Vin)), Rr('R1', 'in', 'mid', p.R1), Rr('R2', 'mid', '0', p.R2), Rr('R3', 'mid', '0', p.R3)],
+    svg: p => two('V', 40, 34, 40, 112, 'Vin', pv(p, 'Vin', 'V')) + wire([[40, 34], [90, 34]]) + two('R', 90, 34, 170, 34, 'R1', pv(p, 'R1', 'Ω')) + wire([[170, 34], [200, 34], [280, 34]]) + node(200, 34) + txt(240, 28, 'a', 'middle', 't tv') +
+      two('R', 200, 34, 200, 112, 'R2', pv(p, 'R2', 'Ω')) + two('R', 280, 34, 280, 112, 'R3', pv(p, 'R3', 'Ω')) + wire([[280, 112], [40, 112]]) + gnd(120, 112) + dot(120, 112) + dot(200, 112) + dot(280, 34),
+    // closed-form values (the "textbook" answer) — also used by the library's exercises
+    calc(p) {
+      const R23 = p.R2 * p.R3 / (p.R2 + p.R3), Req = p.R1 + R23, I = p.Vin / Req, V1 = I * p.R1, V23 = p.Vin - V1, I2 = V23 / p.R2, I3 = V23 / p.R3;
+      return { R23, Req, I, V1, V23, I2, I3, P1: V1 * I, P2: V23 * I2, P3: V23 * I3, Ptot: p.Vin * I };
+    },
+    run(p) {
+      const r = Sim.op(this.net(p)), c = this.calc(p), E = (v, u) => eng(v, u);
+      const sweepR = logSpace(this.P[3].min, this.P[3].max, 25), I = [], I2 = [], I3 = [];
+      sweepR.forEach(R3 => { const q = Sim.op(this.net(Object.assign({}, p, { R3 }))); I.push(q.ok ? q.i.R1 : NaN); I2.push(q.ok ? q.i.R2 : NaN); I3.push(q.ok ? q.i.R3 : NaN); });
+      const simI = r.ok ? r.i.R1 : NaN, agree = r.ok && Math.abs(simI - c.I) <= 1e-3 * Math.abs(c.I) + 1e-12;
+      const steps = [
+        L('1) المقاومة المكافئة للفرع المتوازي: R2∥R3 = R2·R3 / (R2+R3) = ' + E(p.R2, 'Ω') + '·' + E(p.R3, 'Ω') + ' / (' + E(p.R2, 'Ω') + ' + ' + E(p.R3, 'Ω') + ') = ' + E(c.R23, 'Ω'),
+          '1) Parallel part: R2∥R3 = R2·R3 / (R2+R3) = ' + E(p.R2, 'Ω') + '·' + E(p.R3, 'Ω') + ' / (' + E(p.R2, 'Ω') + ' + ' + E(p.R3, 'Ω') + ') = ' + E(c.R23, 'Ω')),
+        L('2) المقاومة الكلية (توالٍ): Req = R1 + R2∥R3 = ' + E(p.R1, 'Ω') + ' + ' + E(c.R23, 'Ω') + ' = ' + E(c.Req, 'Ω'),
+          '2) Total (series): Req = R1 + R2∥R3 = ' + E(p.R1, 'Ω') + ' + ' + E(c.R23, 'Ω') + ' = ' + E(c.Req, 'Ω')),
+        L('3) قانون أوم للدارة كلها: I = Vin / Req = ' + E(p.Vin, 'V') + ' / ' + E(c.Req, 'Ω') + ' = ' + E(c.I, 'A'),
+          "3) Ohm's law for the whole circuit: I = Vin / Req = " + E(p.Vin, 'V') + ' / ' + E(c.Req, 'Ω') + ' = ' + E(c.I, 'A')),
+        L('4) هبوط الجهد على R1: V1 = I·R1 = ' + E(c.I, 'A') + ' · ' + E(p.R1, 'Ω') + ' = ' + E(c.V1, 'V'),
+          '4) Voltage across R1: V1 = I·R1 = ' + E(c.I, 'A') + ' · ' + E(p.R1, 'Ω') + ' = ' + E(c.V1, 'V')),
+        L('5) KVL: الجهد على الفرع المتوازي = Vin − V1 = ' + E(p.Vin, 'V') + ' − ' + E(c.V1, 'V') + ' = ' + E(c.V23, 'V'),
+          '5) KVL: voltage across the parallel part = Vin − V1 = ' + E(p.Vin, 'V') + ' − ' + E(c.V1, 'V') + ' = ' + E(c.V23, 'V')),
+        L('6) تيار كل فرع (أوم): I2 = V/R2 = ' + E(c.I2, 'A') + ' ، I3 = V/R3 = ' + E(c.I3, 'A'),
+          "6) Branch currents (Ohm): I2 = V/R2 = " + E(c.I2, 'A') + ', I3 = V/R3 = ' + E(c.I3, 'A')),
+        L('7) KCL عند العقدة a: I = I2 + I3 = ' + E(c.I2, 'A') + ' + ' + E(c.I3, 'A') + ' = ' + E(c.I2 + c.I3, 'A'),
+          '7) KCL at node a: I = I2 + I3 = ' + E(c.I2, 'A') + ' + ' + E(c.I3, 'A') + ' = ' + E(c.I2 + c.I3, 'A')),
+        L('8) الاستطاعة: P = V·I لكل مقاومة: P1 = ' + E(c.P1, 'W') + ' ، P2 = ' + E(c.P2, 'W') + ' ، P3 = ' + E(c.P3, 'W') + ' ؛ المجموع = ' + E(c.P1 + c.P2 + c.P3, 'W') + ' = Vin·I = ' + E(c.Ptot, 'W'),
+          '8) Power: P = V·I for each resistor: P1 = ' + E(c.P1, 'W') + ', P2 = ' + E(c.P2, 'W') + ', P3 = ' + E(c.P3, 'W') + '; sum = ' + E(c.P1 + c.P2 + c.P3, 'W') + ' = Vin·I = ' + E(c.Ptot, 'W'))
+      ];
+      return {
+        ok: r.ok, steps, values: c,
+        readouts: [ro('Req', E(c.Req, 'Ω')), ro(L('التيار الكلي I', 'Total current I'), E(c.I, 'A')), ro(L('جهد R1', 'V across R1'), E(c.V1, 'V')), ro(L('جهد R2∥R3', 'V across R2∥R3'), E(c.V23, 'V')), ro('I2', E(c.I2, 'A')), ro('I3', E(c.I3, 'A')), ro(L('الاستطاعة الكلية', 'Total power'), E(c.Ptot, 'W'))],
+        plots: [plot({ id: 'spi', title: L('توزّع التيار بدلالة R3', 'Current split vs R3'), series: [{ x: sweepR, y: I, label: 'I' }, { x: sweepR, y: I2, label: 'I2' }, { x: sweepR, y: I3, label: 'I3' }], xlabel: 'R3 (Ω)', ylabel: 'I (A)', xlog: true, markers: [{ x: p.R3, y: c.I3 }, { x: p.R3, y: c.I2 }, { x: p.R3, y: c.I }] })],
+        notes: ['✅ KVL: Vin = V1 + V(R2∥R3) → ' + E(p.Vin, 'V') + ' = ' + E(c.V1, 'V') + ' + ' + E(c.V23, 'V'), '✅ KCL: I = I2 + I3 → ' + E(c.I, 'A') + ' = ' + E(c.I2, 'A') + ' + ' + E(c.I3, 'A'), '✅ ' + L('بقاء الاستطاعة: P(المصدر) = مجموع P(المقاومات)', 'Power balance: P(source) = sum of the resistor powers') + ' → ' + E(c.Ptot, 'W')]
+          .concat(agree ? [L('✅ يتطابق حل المحاكي مع المعادلات (فرق أقل من 0.1%).', '✅ The solver agrees with the formulas (difference below 0.1 %).')] : [L('⚠️ يختلف حل المحاكي عن المعادلات.', '⚠️ The solver and the formulas differ.')])
+      };
+    }
+  };
+
   // ---- 2/3. RC low-pass and high-pass ----
   function rcFilter(kind) {
     const low = kind === 'low';
@@ -323,7 +369,7 @@
       if (!NAME_RE.test(name) || seen.has(name)) throw new Error('bad or duplicate name: ' + esc(name)); seen.add(name);
       if (!Array.isArray(e.n) || e.n.length !== EL_TYPES[t] || !e.n.every(n => NAME_RE.test(String(n)))) throw new Error(name + ': nodes');
       const o = { t, name, n: e.n.map(String) };
-      if (t === 'R' || t === 'C' || t === 'L') { if (!(isNum(e.v) && e.v > 0 && e.v < 1e12)) throw new Error(name + ': value'); o.v = e.v; }
+      if (t === 'R' || t === 'C' || t === 'L') { if (!(isNum(e.v) && e.v > 0 && e.v < 1e12)) throw new Error(name + ': value must be a number greater than 0'); o.v = e.v; }
       if (t === 'V' || t === 'I') { o.wave = cleanWave(e.wave); if (isNum(e.ac)) o.ac = e.ac; }
       if (t === 'Q' && isNum(e.bf)) o.bf = e.bf;
       if (t === 'Z') { if (isNum(e.vz) && e.vz > 0) o.vz = e.vz; }
@@ -388,8 +434,13 @@
     return def.P.map(d => {
       const g = generic ? null : given[d.k], q = Object.assign({}, d);
       if (g != null) {
-        const o = typeof g === 'number' ? { value: g } : (typeof g === 'object' ? g : {});
-        if (isNum(o.min)) q.min = o.min; if (isNum(o.max)) q.max = o.max; if (isNum(o.value)) q.val = o.value;
+        const o = typeof g === 'number' ? { value: g } : (typeof g === 'object' ? Object.assign({}, g) : {});
+        // A parameter whose template range starts above 0 (resistance, capacitance, frequency, source voltage…) can never be 0 or negative.
+        // Such a request used to stretch the slider down to 0 and the solver then failed. Now the template's default is used and the card says so.
+        if (typeof g !== 'number' && typeof g !== 'object') o.value = g;           // e.g. "2k" or "abc": not a number, so it is reported instead of being ignored in silence
+        const positiveOnly = d.min > 0;
+        if (positiveOnly && ((isNum(o.value) && o.value <= 0) || (o.value != null && !isNum(o.value)))) { q.warn = { asked: o.value }; delete o.value; }
+        if (isNum(o.min) && !(positiveOnly && o.min <= 0)) q.min = o.min; if (isNum(o.max)) q.max = o.max; if (isNum(o.value)) q.val = o.value;
         if (q.log && !(q.min > 0)) q.min = d.min > 0 ? d.min : 1e-12;
         if (!(q.max > q.min)) { q.min = d.min; q.max = d.max; }
         if (q.val < q.min) q.min = q.val; if (q.val > q.max) q.max = q.val;       // never silently ignore a value the AI asked for
@@ -401,10 +452,22 @@
     });
   }
   const valuesOf = params => { const p = {}; params.forEach(q => { p[q.k] = q.val; }); return p; };
+  // Checks the values BEFORE the solver runs. Anything the template declares as strictly positive (min > 0) must be a finite number > 0.
+  // Returns a list of readable problems ([] = fine). Genuine solver errors are never hidden: they still reach the card.
+  function invalidParams(def, params) {
+    const out = [];
+    (def.P || []).forEach(d => {
+      const q = params.find(x => x.k === d.k); if (!q) return;
+      if (!isNum(q.val)) out.push(L(d.k + ': القيمة يجب أن تكون رقماً.', d.k + ': the value must be a number.'));
+      else if (d.min > 0 && !(q.val > 0)) out.push(L(d.k + ': يجب أن تكون القيمة أكبر من 0' + (d.u ? ' ' + d.u : '') + ' (القيمة الحالية ' + eng(q.val, d.u) + ').', d.k + ': the value must be greater than 0' + (d.u ? ' ' + d.u : '') + ' (it is ' + eng(q.val, d.u) + ').'));
+    });
+    return out;
+  }
   function runTemplate(def, params) {
     const p = valuesOf(params);
+    if (!def.generic) { const bad = invalidParams(def, params); if (bad.length) return { ok: false, invalid: bad, readouts: [], plots: [], notes: bad.map(b => '⚠️ ' + esc(b)), svg: '', list: null }; }
     try { const r = def.run(p); r.svg = def.generic ? '' : svgWrap(def.svg(p), def.h); r.list = def.generic ? def.list(p) : null; return r; }
-    catch (e) { return { ok: false, readouts: [], plots: [], notes: ['⚠️ ' + esc(e.message || e)], svg: '', list: null }; }
+    catch (e) { return { ok: false, err: true, readouts: [], plots: [], notes: ['⚠️ ' + esc(e.message || e)], svg: '', list: null }; }   // the engine's own message (e.g. "R2: value must be > 0") is shown as it is
   }
 
   // ---------- the chat widget ----------
@@ -435,6 +498,7 @@
 .sim-foot button{border:1px solid var(--line-strong);background:transparent;color:var(--ink);border-radius:8px;padding:3px 10px;font-size:11px;cursor:pointer}
 .sim-net{padding:8px 12px;font:600 11px 'JetBrains Mono',ui-monospace,monospace;color:var(--ink-soft);white-space:pre-wrap;direction:ltr;text-align:left}
 .sim-err{padding:10px 12px;font-size:13px;color:var(--ink-soft)}
+.sim-steps{padding:2px 12px 8px;font-size:12px;color:var(--ink-soft)} .sim-steps summary{cursor:pointer;font-weight:600} .sim-steps ol{margin:6px 0 0;padding-inline-start:18px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11.5px;display:grid;gap:4px;direction:ltr;text-align:left}
 `;
   let cssDone = false;
   function ensureCss() { if (cssDone || !root.document) return; const s = root.document.createElement('style'); s.textContent = CSS; root.document.head.appendChild(s); cssDone = true; }
@@ -445,10 +509,13 @@
     ensureCss();
     const doc = root.document, card = doc.createElement('div'); card.className = 'sim-card'; card.setAttribute('dir', 'ltr');
     if (!parsed || !parsed.ok) {
-      card.innerHTML = '<div class="sim-err">' + esc(L('⚠️ تعذّر عرض هذه المحاكاة. اطلب من المساعد إعادة كتابتها.', '⚠️ This simulation could not be displayed. Ask the assistant to write it again.')) + '</div>';
+      // say WHY when the block itself is wrong (e.g. "R2: value must be a number greater than 0"); plain "json"/"template" errors keep the short message
+      const why = parsed && parsed.error && !/^(json|template)$/.test(parsed.error) ? ' (' + parsed.error + ')' : '';
+      card.innerHTML = '<div class="sim-err">' + esc(L('⚠️ تعذّر عرض هذه المحاكاة. اطلب من المساعد إعادة كتابتها.', '⚠️ This simulation could not be displayed. Ask the assistant to write it again.') + why) + '</div>';
       host.replaceChildren(card); return card;
     }
     const def = parsed.def, params = parsed.params.map(q => Object.assign({}, q)), defaults = params.map(q => q.val);
+    const defaultsByKey = {}; params.forEach(q => { defaultsByKey[q.k] = q.val; });
     if (state) params.forEach(pp => { const v = state[pp.k]; if (isNum(v)) pp.val = Math.min(Math.max(v, pp.min), pp.max); });
     card.innerHTML = '<div class="sim-head"><span class="sim-title"></span><span class="sim-badge"></span></div><div class="sim-schwrap"></div><div class="sim-reads"></div><div class="sim-notes"></div><div class="sim-plots"></div><div class="sim-ctrl"></div><div class="sim-foot"><span></span><button type="button"></button></div>';
     const q = s => card.querySelector(s);
@@ -473,13 +540,20 @@
       q('.sim-schwrap').innerHTML = r.svg || (r.list ? '<div class="sim-net">' + esc(r.list.join('\n')) + '</div>' : '');
       q('.sim-reads').innerHTML = (r.readouts || []).map(x => '<div class="sim-chip"><b>' + esc(x.l) + '</b><span>' + esc(x.v) + '</span></div>').join('');
       q('.sim-plots').innerHTML = (r.plots || []).join('');
-      const notes = (r.notes || []).slice(); if (!r.ok) notes.unshift(L('⚠️ لم يتقارب الحل لهذه القيم. جرّب قيماً أخرى.', '⚠️ The solver did not converge for these values. Try other values.'));
+      const notes = (r.notes || []).slice(); if (!r.ok && !r.invalid && !r.err) notes.unshift(L('⚠️ لم يتقارب الحل لهذه القيم. جرّب قيماً أخرى.', '⚠️ The solver did not converge for these values. Try other values.'));
+      params.forEach(pp => { if (pp.warn) notes.unshift('⚠️ ' + esc(L('القيمة المطلوبة لـ ' + pp.k + ' (' + String(pp.warn.asked) + ') غير صالحة: يجب أن تكون رقماً أكبر من 0. استُخدمت القيمة الافتراضية ' + eng(defaultsByKey[pp.k], pp.u) + '.', 'The requested value for ' + pp.k + ' (' + String(pp.warn.asked) + ') is not valid: it must be a number greater than 0. The default ' + eng(defaultsByKey[pp.k], pp.u) + ' is used instead.'))); });
       q('.sim-notes').innerHTML = notes.map(n => '<div>' + (/^[⚠️✅●]/u.test(n) ? n : esc(n)) + '</div>').join('');
+      let st = card.querySelector('.sim-steps');
+      if (r.steps && r.steps.length) {
+        if (!st) { st = doc.createElement('details'); st.className = 'sim-steps'; st.innerHTML = '<summary></summary><ol></ol>'; q('.sim-notes').after(st); }
+        st.querySelector('summary').textContent = L('الحساب خطوة بخطوة', 'Step-by-step calculation');
+        st.querySelector('ol').innerHTML = r.steps.map(x => '<li>' + esc(x) + '</li>').join('');
+      } else if (st) st.remove();
     }
     render(); host.replaceChildren(card); return card;
   }
 
-  const api = { parseBlock, mount, templates: T, names: NAMES, runTemplate, eng, plot, resolveParams, valuesOf, genericDef, svgWrap };
+  const api = { parseBlock, mount, templates: T, names: NAMES, runTemplate, eng, plot, resolveParams, valuesOf, genericDef, svgWrap, invalidParams };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ERSimUI = api;
 })(typeof window !== 'undefined' ? window : globalThis);
