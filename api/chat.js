@@ -13,13 +13,14 @@
 //   • A valid Firebase ID token (Authorization: Bearer ...) = signed-in student. No token = guest.
 //   • Guests can't send files (logged-in feature) and get a per-IP soft limit.
 //   • Burst limits per user / per IP, and strict input validation. Nobody gets a daily cap for normal use.
-// Optional env vars: FIREBASE_PROJECT_ID, RATE_USER_PER_MIN, RATE_GUEST_PER_MIN, RATE_GUEST_PER_DAY, SHOW_DEBUG_ERRORS=0
+// Optional env vars: FIREBASE_PROJECT_ID, RATE_USER_PER_MIN, RATE_GUEST_PER_MIN, RATE_GUEST_PER_DAY, SHOW_DEBUG_ERRORS=0,
+//   GEMINI_MAX_OUTPUT_TOKENS, GEMINI_MAX_OUTPUT_TOKENS_LONG, GROQ_MAX_OUTPUT_TOKENS, GROQ_REASONING_EFFORT, MAX_CONTINUATIONS (see "Output limits" below)
 
 import crypto from "node:crypto";
 
 // Bump together with APP_VERSION in assets/lang.js on every delivery: the settings page compares the two,
 // which immediately shows when only SOME of the files were uploaded (a mixed deployment).
-const API_VERSION = "2026.10.24";
+const API_VERSION = "2026.12.07";
 
 const ASSISTANT_NAME = "ElectroRed AI";
 const CREATOR = "Fertas Mohammed Redha";
@@ -37,8 +38,25 @@ const REQUEST_DEADLINE_MS = Number(process.env.REQUEST_DEADLINE_MS) || 200000;  
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 110000; // PDFs/images can take a long time before the first word (the model reads the whole file first)
 const GROQ_TIMEOUT_MS = Number(process.env.GROQ_TIMEOUT_MS) || 25000;
 
+// ---- Output limits (tokens) ----
+// Until now NO output limit was sent, so every provider used its own default. A long lesson (explanation + simulation + steps) could
+// then stop early: Groq's reasoning model spends part of its budget "thinking", and the free tier's minute budget is small.
+// A limit is only a CEILING (you pay for what is generated, not for the ceiling). 0 = do not send a limit (provider default).
+// If a provider/model rejects the field with a 400, the request is repeated once WITHOUT it (see postWithOptionalFields).
+const intEnv = (name, def) => { const n = parseInt(process.env[name], 10); return Number.isFinite(n) && n >= 0 ? n : def; };
+const GEMINI_MAX_OUTPUT = intEnv("GEMINI_MAX_OUTPUT_TOKENS", 12288);            // ordinary answers
+const GEMINI_MAX_OUTPUT_LONG = intEnv("GEMINI_MAX_OUTPUT_TOKENS_LONG", 24576);  // simulation lessons and files
+const GROQ_MAX_OUTPUT = intEnv("GROQ_MAX_OUTPUT_TOKENS", 4096);                 // sized for Groq's free 8K tokens-per-minute budget
+// gpt-oss "thinks" before answering and those tokens count against the limit: "low" leaves the room for the visible answer. "" = don't send.
+const GROQ_REASONING_EFFORT = process.env.GROQ_REASONING_EFFORT === undefined ? "low" : process.env.GROQ_REASONING_EFFORT.trim();
+// When a provider stops because it hit the output limit, ask it (same provider, same key) to carry on from the exact word it stopped
+// at — up to this many times — so the student gets ONE complete answer instead of a cut one.
+const MAX_CONTINUATIONS = intEnv("MAX_CONTINUATIONS", 2);
+const CONTINUE_PROMPT = "Your previous message was cut off by the output limit. Continue EXACTLY from the last character you wrote: do not repeat anything, do not start over, do not add an introduction or an apology. If you stopped inside a sentence, a table, a formula, a code block or a ~~~electrored-sim block, resume at that exact point. Finish the whole answer.";
+const isLengthStop = f => /^(MAX_TOKENS|length)$/i.test(String(f || ""));
+
 // ---- Memory budgets (in characters; Arabic/mixed text ≈ 3 chars per token) ----
-const MAX_MSG_CHARS = 6000;          // any single remembered message is cut to this
+const MAX_MSG_CHARS = 10000;         // any single remembered message is cut to this (was 6000: it cut long lessons mid-way and the model then imitated that)
 const GEMINI_HISTORY_CHARS = 60000;  // ≈ 20K tokens of remembered conversation
 const GROQ_REQUEST_CHARS = 9000;     // system + history + message that comfortably fits Groq's free 8K TPM
 
@@ -52,13 +70,14 @@ const SIM_INTENT = /(simulat|simuler|slider|\bbode\b|transient|\brc\b|\brlc\b|\b
 // Added ONLY when the conversation is about circuits (the free Groq tier has a tight token budget).
 const SIM_SECTION = `
 # Interactive simulations
-The chat has a small built-in simulator. For a standard circuit, add ONE simulation block after a short explanation: tildes, valid JSON only, never inside a code fence:
+The chat has a small built-in simulator. For a standard circuit, add ONE simulation block: tildes, valid JSON only, never inside a code fence:
 ~~~electrored-sim
 {"template":"rc_lowpass","params":{"R":{"value":1000},"C":{"value":1e-7}}}
 ~~~
-Templates and their params (SI units: ohm, farad, henry, volt, Hz; omit params for defaults): divider(Vin,R1,R2); rc_lowpass and rc_highpass(Vin,R,C,f); rc_step(V,R,C); rl_step(V,R,Lh); rlc_series(R,Lh,C); rectifier_half and rectifier_bridge(Vp,f,RL,C; C=0 means no filter); opamp_inv and opamp_noninv(Vin,f,R1,Rf,Vsat); zener_reg(Vin,Rs,Vz,RL); bjt_bias(Vcc,R1,R2,RC,RE,beta).
-Put the student's numbers in "value"; add "min"/"max" only to widen the slider range. Other simple circuits: "template":"netlist","elements":[{"t":"R","name":"R1","n":["in","out"],"v":1000}] with t = R C L V I D Z Q OA (V and I take "wave":{"type":"dc|sine|pulse|step",...}; Q nodes [c,b,e]; OA nodes [+,-,out]; ground is "0"; max 30), "analyses":[{"a":"op"},{"a":"tran","tstop":0.01,"v":["out"]},{"a":"ac","fstart":10,"fstop":100000,"v":["out"]},{"a":"dc","src":"V1","from":0,"to":10,"v":["out"]}], "params":[{"el":"R1","min":100,"max":10000,"value":1000,"log":true}].
+Templates and their params (SI units: ohm, farad, henry, volt, Hz; omit params for defaults): divider(Vin,R1,R2); series_parallel(Vin,R1,R2,R3: R1 in series with R2||R3; use it for KCL, KVL, power and series/parallel); rc_lowpass and rc_highpass(Vin,R,C,f); rc_step(V,R,C); rl_step(V,R,Lh); rlc_series(R,Lh,C); rectifier_half and rectifier_bridge(Vp,f,RL,C; C=0 means no filter); opamp_inv and opamp_noninv(Vin,f,R1,Rf,Vsat); zener_reg(Vin,Rs,Vz,RL); bjt_bias(Vcc,R1,R2,RC,RE,beta).
+Put the student's numbers in "value"; add "min"/"max" only to widen the slider range. Every resistance, capacitance, inductance and source voltage must be a number GREATER THAN 0: never write 0 (for "no resistor" or "short" explain it in words instead). Other simple circuits: "template":"netlist","elements":[{"t":"R","name":"R1","n":["in","out"],"v":1000}] with t = R C L V I D Z Q OA (V and I take "wave":{"type":"dc|sine|pulse|step",...}; Q nodes [c,b,e]; OA nodes [+,-,out]; ground is "0"; max 30), "analyses":[{"a":"op"},{"a":"tran","tstop":0.01,"v":["out"]},{"a":"ac","fstart":10,"fstop":100000,"v":["out"]},{"a":"dc","src":"V1","from":0,"to":10,"v":["out"]}], "params":[{"el":"R1","min":100,"max":10000,"value":1000,"log":true}].
 It is a simplified educational simulator, NOT SPICE and NOT Proteus/Multisim/LTspice: never call it that; if exact values matter, say they are approximate. The numbers in your text must agree with the block. One block per answer. Not for digital logic, microcontrollers or non-circuit topics.
+When the student asks you to explain something WITH a simulation, write a COMPLETE lesson in this order and finish every part: 1) a brief introduction of the concept, 2) the formulas, 3) the circuit and its values, 4) the simulation block, 5) the step-by-step calculation with the same numbers and units, and the results, 6) what the results mean and what happens when a value changes, 7) a short conclusion. The block sits in the MIDDLE of the answer: it never replaces the written explanation and you must NEVER end your answer right after it.
 `;
 const FILE_FORMAT_SECTION = `
 # Creating files
@@ -213,6 +232,19 @@ async function fetchWithStartTimeout(url, opts, ms, label) {
   finally { clearTimeout(timer); }
 }
 
+// POST that survives a provider rejecting an OPTIONAL field (an output limit or reasoning setting a model doesn't know): on a 400 whose
+// message names one of those fields, the request is repeated once without them. Any other error is left for streamSSE to report.
+async function postWithOptionalFields(url, headers, bodyObj, optional, fieldRe, ms, label) {
+  const send = obj => fetchWithStartTimeout(url, { method: "POST", headers, body: JSON.stringify(obj) }, ms, label);
+  const res = await send(bodyObj);
+  if (res.status !== 400 || !optional.some(f => f in bodyObj)) return res;
+  let txt = ""; try { txt = await res.clone().text(); } catch {}
+  if (!fieldRe.test(txt)) return res;
+  console.error(`[${label}] 400 about an optional setting — repeating without it: ${txt.slice(0, 160)}`);
+  const slim = { ...bodyObj }; optional.forEach(f => { delete slim[f]; });
+  return send(slim);
+}
+
 async function* streamSSE(res, errPrefix, key) {
   if (res.status === 429) coolDown(key, retryAfterMs(res));
   else if (res.status === 401 || res.status === 403) coolDown(key, 60 * 60 * 1000);
@@ -243,13 +275,16 @@ async function* streamSSE(res, errPrefix, key) {
 
 const toOpenAITurns = turns => turns.map(h => ({ role: h.role === "bot" ? "assistant" : "user", content: h.text }));
 
-async function* streamGroq(key, system, turns, message, meta = {}) {
+// opts: { maxTokens, partial } — partial = what was already written when the previous round hit the output limit (a continuation round)
+async function* streamGroq(key, system, turns, message, meta = {}, opts = {}) {
   const messages = [{ role: "system", content: system }, ...toOpenAITurns(turns), { role: "user", content: message }];
-  const res = await fetchWithStartTimeout("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: GROQ_MODEL, stream: true, messages })
-  }, GROQ_TIMEOUT_MS, "groq");
+  if (opts.partial) messages.push({ role: "assistant", content: opts.partial.slice(-6000) }, { role: "user", content: CONTINUE_PROMPT });
+  const body = { model: GROQ_MODEL, stream: true, messages };
+  if (opts.maxTokens) body.max_completion_tokens = opts.maxTokens;
+  if (GROQ_REASONING_EFFORT) body.reasoning_effort = GROQ_REASONING_EFFORT;
+  const res = await postWithOptionalFields("https://api.groq.com/openai/v1/chat/completions",
+    { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body,
+    ["max_completion_tokens", "reasoning_effort"], /max_completion_tokens|max_tokens|reasoning/i, GROQ_TIMEOUT_MS, "groq");
   for await (const json of streamSSE(res, "groq", key)) {
     const token = json.choices?.[0]?.delta?.content;
     if (json.choices?.[0]?.finish_reason) meta.finish = json.choices[0].finish_reason;
@@ -258,15 +293,16 @@ async function* streamGroq(key, system, turns, message, meta = {}) {
 }
 
 // Groq vision (images only — its image_url part doesn't accept PDFs)
-async function* streamGroqVision(key, system, turns, message, visuals, meta = {}) {
+async function* streamGroqVision(key, system, turns, message, visuals, meta = {}, opts = {}) {
   const content = [{ type: "text", text: message }];
   for (const v of visuals || []) content.push({ type: "image_url", image_url: { url: `data:${v.mimeType};base64,${v.data}` } });
   const messages = [{ role: "system", content: system }, ...toOpenAITurns(turns), { role: "user", content }];
-  const res = await fetchWithStartTimeout("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: GROQ_VISION_MODEL, stream: true, messages })
-  }, GROQ_TIMEOUT_MS, "groq_vision");
+  if (opts.partial) messages.push({ role: "assistant", content: opts.partial.slice(-6000) }, { role: "user", content: CONTINUE_PROMPT });
+  const body = { model: GROQ_VISION_MODEL, stream: true, messages };
+  if (opts.maxTokens) body.max_completion_tokens = opts.maxTokens;
+  const res = await postWithOptionalFields("https://api.groq.com/openai/v1/chat/completions",
+    { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body,
+    ["max_completion_tokens"], /max_completion_tokens|max_tokens/i, GROQ_TIMEOUT_MS, "groq_vision");
   for await (const json of streamSSE(res, "groq_vision", key)) {
     const token = json.choices?.[0]?.delta?.content;
     if (json.choices?.[0]?.finish_reason) meta.finish = json.choices[0].finish_reason;
@@ -275,19 +311,19 @@ async function* streamGroqVision(key, system, turns, message, visuals, meta = {}
 }
 
 // Gemini (text + images + PDF — inlineData works for any supported mimeType)
-async function* streamGemini(key, system, turns, message, visuals, model = GEMINI_MODEL, timeoutMs = GEMINI_TIMEOUT_MS, meta = {}) {
+async function* streamGemini(key, system, turns, message, visuals, model = GEMINI_MODEL, timeoutMs = GEMINI_TIMEOUT_MS, meta = {}, opts = {}) {
   const parts = [{ text: message }];
   for (const v of visuals || []) parts.push({ inlineData: { mimeType: v.mimeType, data: v.data } });
   const contents = [
     ...turns.map(h => ({ role: h.role === "bot" ? "model" : "user", parts: [{ text: h.text }] })),
     { role: "user", parts }
   ];
+  if (opts.partial) contents.push({ role: "model", parts: [{ text: opts.partial.slice(-20000) }] }, { role: "user", parts: [{ text: CONTINUE_PROMPT }] });
+  const body = { systemInstruction: { parts: [{ text: system }] }, contents };
+  if (opts.maxTokens) body.generationConfig = { maxOutputTokens: opts.maxTokens };
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
-  const res = await fetchWithStartTimeout(url, {
-    method: "POST",
-    headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents })
-  }, timeoutMs, "gemini");
+  const res = await postWithOptionalFields(url, { "x-goog-api-key": key, "Content-Type": "application/json" }, body,
+    ["generationConfig"], /maxOutputTokens|max_output_tokens|generationConfig/i, timeoutMs, "gemini");
   for await (const json of streamSSE(res, "gemini", key)) {
     // WHY the model stopped (STOP = normal; MAX_TOKENS, SAFETY, RECITATION, ... = the answer is incomplete or blocked)
     if (json.candidates?.[0]?.finishReason) meta.finish = json.candidates[0].finishReason;
@@ -534,13 +570,16 @@ export default async function handler(req, res) {
   const fitsGroq = sysFull.length + effectiveMessage.length + charsOf(full.turns) <= GROQ_REQUEST_CHARS;
   const groqHasRoom = sysFull.length + effectiveMessage.length < GROQ_REQUEST_CHARS - 1500; // otherwise the message alone would blow Groq's minute budget
 
-  const job = (provider, key, safe = false, model = GEMINI_MODEL, meta = {}) => {
+  // A simulation lesson or a file is a long answer: it gets the larger ceiling, and Gemini (bigger budget) goes first for it.
+  const longAnswer = wantsSim || wantsFiles;
+  const job = (provider, key, safe = false, model = GEMINI_MODEL, meta = {}, partial = "") => {
     const useFull = provider === "gemini";
     const { turns, message: msg } = foldLastUserTurn(safe ? [] : (useFull ? full : small).turns, effectiveMessage);
     const system = useFull ? sysFull : sysSmall;
-    return provider === "groq" ? streamGroq(key, system, turns, msg, meta)
-      : provider === "groq_vision" ? streamGroqVision(key, system, turns, msg, visuals?.slice(0, 3), meta) // Groq vision: max 3 images
-      : streamGemini(key, system, turns, msg, visuals, model, model === GEMINI_MODEL ? GEMINI_TIMEOUT_MS : Math.min(GEMINI_TIMEOUT_MS, 60000), meta);
+    const opts = { partial, maxTokens: provider === "gemini" ? (longAnswer ? GEMINI_MAX_OUTPUT_LONG : GEMINI_MAX_OUTPUT) : GROQ_MAX_OUTPUT };
+    return provider === "groq" ? streamGroq(key, system, turns, msg, meta, opts)
+      : provider === "groq_vision" ? streamGroqVision(key, system, turns, msg, visuals?.slice(0, 3), meta, opts) // Groq vision: max 3 images
+      : streamGemini(key, system, turns, msg, visuals, model, model === GEMINI_MODEL ? GEMINI_TIMEOUT_MS : Math.min(GEMINI_TIMEOUT_MS, 60000), meta, opts);
   };
 
   // [provider, key, model, waits between retries]. Gemini: the main model first (patient: a 503 "high demand" often
@@ -552,8 +591,11 @@ export default async function handler(req, res) {
   const Q = ordered(groqKeys).map(k => ["groq", k, null, [700, 1500]]);
   const QV = ordered(groqKeys).map(k => ["groq_vision", k, null, [700, 1500]]);
 
+  // Provider order. Groq first only for short, plain questions that fit its small free budget. A simulation lesson or a file goes to
+  // Gemini first (its system prompt alone is ~8,000 characters, which is what used to make such answers "fit" Groq and then run out of
+  // room there); Groq stays as the fallback whenever the request fits it.
   const attempts = !visuals
-    ? (fitsGroq ? [...Q, ...G] : [...G, ...(groqHasRoom ? Q : [])])
+    ? (fitsGroq && !longAnswer ? [...Q, ...G] : [...G, ...(fitsGroq || groqHasRoom ? Q : [])])
     : pdfOnly ? G
     : [...G, ...(groqHasRoom ? QV : [])];
 
@@ -571,9 +613,20 @@ export default async function handler(req, res) {
     if (Date.now() - t0 > REQUEST_DEADLINE_MS) { errors.push(`${provider}: skipped_deadline`); break; }
     let safe = false;   // "safe mode": ask again with only the current message (and file), no conversation history
     for (let retry = 0; retry <= delays.length + 1; retry++) {
-      const meta = {}; let sent = 0;
+      let meta = {}; let sent = 0; let written = "";
       try {
-        for await (const token of job(provider, key, safe, model || GEMINI_MODEL, meta)) { if (clientGone) break; sent += token.length; res.write(token); }
+        for await (const token of job(provider, key, safe, model || GEMINI_MODEL, meta)) { if (clientGone) break; sent += token.length; written += token; res.write(token); }
+        // The provider stopped because it hit the output limit: ask the same provider to carry on from the exact point it stopped at, so
+        // the student gets one complete answer. If a continuation fails, what was already sent stays and the notice below explains.
+        for (let round = 1; !clientGone && sent && isLengthStop(meta.finish) && round <= MAX_CONTINUATIONS; round++) {
+          console.error(`[${provider}] output limit reached (${meta.finish}) after ${sent} chars — continuation ${round}/${MAX_CONTINUATIONS}`);
+          const next = {}; let more = 0;
+          try {
+            for await (const token of job(provider, key, safe, model || GEMINI_MODEL, next, written)) { if (clientGone) break; more += token.length; sent += token.length; written += token; res.write(token); }
+          } catch (ce) { console.error(`[${provider}] continuation ${round} failed:`, ce.message); break; }
+          if (!more) break;                      // nothing new came back: stop here and report the limit honestly
+          meta = next;
+        }
         if (!clientGone) {
           if (!sent) throw new Error(`${provider}_empty_${meta.finish || "no_reason"}`);   // nothing came back (blocked?): try the next provider
           const note = stopNotice(meta.finish, ar);
