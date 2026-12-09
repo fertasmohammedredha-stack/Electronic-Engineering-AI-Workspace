@@ -4,7 +4,7 @@
    What it never does: edit/delete a message, rename/delete the chat, touch the owner's other chats or profile, call the AI API.
    Authorization is NOT decided here: every read/write below is re-checked by firestore.rules (see that file). The checks in this
    file only decide what to SHOW. */
-import { getShare, watchShare, signInViewer, watchAuthRaw, joinShare, watchSharedMessages, addSharedMessage, signInWithGoogle, auth } from './firebase.js';
+import { getShare, watchShare, signInViewer, watchAuthRaw, joinShare, watchSharedMessages, addSharedMessage, signInWithGoogle, auth, COLLAB_SHARING_ENABLED } from './firebase.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const n = document.createElement(tag); if(cls) n.className = cls; if(txt != null) n.textContent = txt; return n; };
@@ -141,25 +141,29 @@ function renderMessages(msgs) {
 }
 
 /* ---------------- header / banner / composer ---------------- */
-const canWrite = () => !!(user && !user.isAnonymous && !owner && share && share.perm === 'edit');
+// COLLABORATIVE SHARING (composer for "Can edit" links) — TEMPORARILY DISABLED — RESERVED FOR FUTURE DEVELOPMENT.
+// permOf() is the only place that decides what a link allows: while COLLAB_SHARING_ENABLED (assets/firebase.js) is false every link is
+// shown as read-only, even if its record still says "edit". All the collaborative code below (sign-in banner, composer, send()) is kept as is.
+const permOf = (sh) => (COLLAB_SHARING_ENABLED && sh && sh.perm === 'edit') ? 'edit' : 'view';
+const canWrite = () => !!(user && !user.isAnonymous && !owner && share && permOf(share) === 'edit');
 function paintChrome() {
   $('shHead').hidden = false;
   $('shName').textContent = share.title || tr('shpTitle');
-  const badge = $('shBadge'); badge.textContent = owner ? tr('shpOwner') : share.perm === 'edit' ? tr('shpEditBadge') : tr('shpViewBadge'); badge.className = 'sh-badge' + (share.perm === 'edit' ? ' edit' : '');
+  const badge = $('shBadge'); badge.textContent = owner ? tr('shpOwner') : permOf(share) === 'edit' ? tr('shpEditBadge') : tr('shpViewBadge'); badge.className = 'sh-badge' + (permOf(share) === 'edit' ? ' edit' : '');
   document.title = (share.title || tr('shpTitle')) + ' · ElectroRed AI';
   const bn = $('shBanner'); bn.textContent = ''; bn.hidden = false;
   if(owner) {
     bn.append(el('span', '', tr('shpOwnerNote')));
     const a = el('a', '', tr('shpOpenChat')); a.href = 'chat.html'; a.id = 'shOpenChat'; a.onclick = () => { try { localStorage.setItem('lastOpenChat', share.chatId); } catch(e) {} };
     bn.append(el('div', 'sh-actions')); bn.lastChild.append(a);
-  } else if(share.perm === 'edit' && !canWrite()) {                  // "Can edit" needs a real account (reliable identity)
+  } else if(permOf(share) === 'edit' && !canWrite()) {                  // "Can edit" needs a real account (reliable identity)
     bn.append(el('span', '', tr('shpSignInEdit')));
     const act = el('div', 'sh-actions');
     const g = el('button', 'primary', tr('shpGoogle')); g.type = 'button'; g.id = 'shGoogle';
     g.onclick = async () => { try { await signInWithGoogle(); } catch(e) { console.error('Sign-in failed:', e); } };
     const l = el('a', '', tr('shpLogin')); l.href = 'login.html'; l.id = 'shLogin';
     act.append(g, l); bn.append(act);
-  } else if(share.perm !== 'edit') {
+  } else if(permOf(share) !== 'edit') {
     bn.append(el('span', '', tr('shpViewNote')));
   } else {
     bn.hidden = true;
@@ -200,7 +204,7 @@ async function start() {
   unsubShare = watchShare(share.id, (s) => {
     if(!s) return showInvalid();
     if(s.active !== true) return showRevoked();
-    if(s.perm !== share.perm) { share = s; paintChrome(); }
+    if(permOf(s) !== permOf(share)) { share = s; paintChrome(); }
     else share = s;
   }, () => { /* a network blip: the message listener reports real failures */ });
   unsubMsgs = watchSharedMessages(share.chatId, renderMessages, async (err) => {
