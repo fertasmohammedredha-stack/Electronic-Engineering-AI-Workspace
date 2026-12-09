@@ -1,7 +1,7 @@
 // Shared bilingual dictionary — used by index.html and chat.html
 // Build stamp. Bump it (together with API_VERSION in api/chat.js) on every delivery: the settings page shows both,
 // so a half-uploaded deployment is obvious at a glance.
-const APP_VERSION = "2026.10.24";
+const APP_VERSION = "2026.12.07";
 
 const DICT = {
   ar: {
@@ -58,7 +58,7 @@ const DICT = {
     agreePre: "بمتابعتك فإنك توافق على", andWord: "و", openChat: "افتح المحادثة",
     stopGen: "إيقاف التوليد", sendMsg: "إرسال", attachFile: "إرفاق ملف", voiceInput: "إدخال صوتي", toggleSidebar: "القائمة الجانبية", genStopped: "تم إيقاف التوليد.",
     versionMismatch: "النسختان مختلفتان: ارفع كل الملفات", versionUnknown: "غير معروفة (ملف api/chat.js قديم أو غير مرفوع)",
-    shTitle: "مشاركة المحادثة", shSub: "أنشئ رابطاً واختر ما يستطيع فعله من يملكه.", shBtn: "مشاركة", shBtnAria: "مشاركة المحادثة",
+    shTitle: "مشاركة المحادثة", shSub: "أنشئ رابط قراءة فقط: يستطيع كل من يملكه قراءة هذه المحادثة.", shBtn: "مشاركة", shBtnAria: "مشاركة المحادثة",
     shViewT: "عرض فقط", shViewD: "يقرأ أي شخص لديه الرابط المحادثة. لا يستطيع الكتابة أو التعديل أو الحذف.",
     shEditT: "تعاون بالتعديل", shEditD: "يستطيع من لديه الرابط ومسجّل الدخول إضافة رسائل جديدة. لا يستطيع تعديل الرسائل الموجودة أو حذفها أو تغيير المحادثة.",
     shCreate: "إنشاء رابط", shCopy: "نسخ الرابط", shCopied: "تم نسخ الرابط", shCopyFail: "تعذّر النسخ تلقائياً. حدّد الرابط وانسخه.",
@@ -66,7 +66,7 @@ const DICT = {
     shUpdatePerm: "تحديث الصلاحية", shPermUpdated: "تم تحديث الصلاحية.", shLink: "رابط المشاركة",
     shStatus: "حالة المشاركة", shNotShared: "غير مشاركة. أنت وحدك ترى هذه المحادثة.", shSharedView: "مشاركة · عرض فقط", shSharedEdit: "مشاركة · تعاون بالتعديل",
     shSignIn: "سجّل الدخول لمشاركة المحادثات. محادثات الضيف تبقى على هذا الجهاز ولا تُرفع أبداً.", shSignInBtn: "تسجيل الدخول",
-    shNeedChat: "أرسل رسالة أولاً. لا يمكن مشاركة محادثة فارغة.",
+    shNeedChat: "أرسل رسالة أولاً. لا يمكن مشاركة محادثة فارغة.", shCollabOff: "التعديل التعاوني غير متاح مؤقتاً، لذلك أصبح هذا الرابط للقراءة فقط.",
     shNote: "يرى أي شخص لديه الرابط المحادثة كاملة، بما فيها الرسائل السابقة والصور ونصوص الملفات المرفقة. شاركها مع من تثق بهم فقط.",
     shRevokeNote: "الإلغاء يمنع أي وصول جديد فوراً، لكنه لا يمحو ما رآه الشخص بالفعل.",
     shWorking: "جارٍ التنفيذ…", shErr: "حدث خطأ. تحقق من اتصالك وحاول مرة أخرى.", shNoRules: "المشاركة غير متاحة بعد: لم تُنشر قواعد Firestore المحدّثة لهذا المشروع.",
@@ -138,7 +138,7 @@ const DICT = {
     agreePre: "By continuing you agree to the", andWord: "and", openChat: "Open chat",
     stopGen: "Stop generating", sendMsg: "Send", attachFile: "Attach a file", voiceInput: "Voice input", toggleSidebar: "Sidebar", genStopped: "Generation stopped.",
     versionMismatch: "versions differ: upload all the files", versionUnknown: "unknown (api/chat.js is old or missing)",
-    shTitle: "Share conversation", shSub: "Create a link and choose what people who have it can do.", shBtn: "Share", shBtnAria: "Share conversation",
+    shTitle: "Share conversation", shSub: "Create a read-only link: anyone who has it can read this conversation.", shBtn: "Share", shBtnAria: "Share conversation",
     shViewT: "View only", shViewD: "Anyone with the link can read the conversation. They cannot write, edit or delete anything.",
     shEditT: "Can edit", shEditD: "People with the link who are signed in can add new messages. They can never edit or delete existing messages or change the conversation.",
     shCreate: "Create link", shCopy: "Copy link", shCopied: "Link copied", shCopyFail: "Couldn’t copy automatically. Select the link and copy it.",
@@ -146,7 +146,7 @@ const DICT = {
     shUpdatePerm: "Update permission", shPermUpdated: "Permission updated.", shLink: "Share link",
     shStatus: "Sharing status", shNotShared: "Not shared. Only you can see this conversation.", shSharedView: "Shared · View only", shSharedEdit: "Shared · Can edit",
     shSignIn: "Sign in to share conversations. Guest conversations stay on this device and are never uploaded.", shSignInBtn: "Sign in",
-    shNeedChat: "Send a message first. An empty conversation can’t be shared.",
+    shNeedChat: "Send a message first. An empty conversation can’t be shared.", shCollabOff: "Collaborative editing is temporarily unavailable, so this link is now read-only.",
     shNote: "Anyone with the link can see the whole conversation, including earlier messages, images and the text of attached files. Share it only with people you trust.",
     shRevokeNote: "Revoking blocks new access immediately, but it can’t erase what someone has already seen.",
     shWorking: "Working…", shErr: "Something went wrong. Check your connection and try again.", shNoRules: "Sharing isn’t available yet: the updated Firestore rules have not been published for this project.",
