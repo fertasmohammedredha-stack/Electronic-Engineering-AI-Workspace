@@ -224,6 +224,16 @@ export async function deleteAllChats(uid) {
 }
 
 // ---- Conversation sharing (Phase 2.2) ----
+// ==========================================================================================================================
+// COLLABORATIVE SHARING ("Can edit": invited people send messages in the same conversation) — TEMPORARILY DISABLED — RESERVED
+// FOR FUTURE DEVELOPMENT. Nothing was deleted: the data model, the functions below, the Firestore rules (firestore.rules), the
+// shared page composer (assets/shared.js), the collaborator labels in chat.html and the permission selector in the Share dialog
+// (assets/chat-extras.js) are all still here. To RESTORE it, change this ONE constant to `true` (and re-run tests/e2e-sharing.py,
+// which tests the collaborative flow with the switch on). While it is false, only read-only ("view") links can be created, and a
+// link whose record still says "edit" is treated as read-only by the pages.
+// ==========================================================================================================================
+export const COLLAB_SHARING_ENABLED = false;
+
 // Data model (rules in firestore.rules):
 //   shares/{shareId}                { chatId, ownerUid, ownerName, perm:'view'|'edit', active, title, createdAt, updatedAt }
 //   chats/{chatId}/members/{uid}    { shareId, joinedAt }   written by the visitor; accepted only for an ACTIVE share of that chat
@@ -249,6 +259,7 @@ export async function createShare(chatId, perm, title, ownerName) {
   const u = auth.currentUser;
   if (!u || u.isAnonymous) throw new Error("not_signed_in");
   if (perm !== "view" && perm !== "edit") throw new Error("bad_permission");
+  if (perm === "edit" && !COLLAB_SHARING_ENABLED) throw new Error("collab_disabled");   // collaborative sharing is postponed (see the switch above)
   const old = await getActiveShare(u.uid, chatId);
   if (old) await revokeShare(old.id);
   const id = newShareId();
@@ -262,6 +273,7 @@ export async function createShare(chatId, perm, title, ownerName) {
 
 export function setSharePerm(shareId, perm) {
   if (perm !== "view" && perm !== "edit") return Promise.reject(new Error("bad_permission"));
+  if (perm === "edit" && !COLLAB_SHARING_ENABLED) return Promise.reject(new Error("collab_disabled"));   // collaborative sharing is postponed
   trackEvent("share_permission_changed", { perm });
   return updateDoc(doc(db, "shares", shareId), { perm, updatedAt: serverTimestamp() });
 }
@@ -306,6 +318,7 @@ export function watchSharedMessages(chatId, onData, onError) {
   return onSnapshot(q, snap => onData(snap.docs.map(d => ({ id: d.id, ...d.data() }))), err => onError && onError(err));
 }
 
+// [COLLABORATIVE SHARING — TEMPORARILY DISABLED — RESERVED FOR FUTURE DEVELOPMENT; the shared page only offers a composer when the switch is on]
 // An editor adds ONE new plain-text message. (Rules: role 'user', 1–8000 chars, authorUid = me, no attachments.)
 export function addSharedMessage(chatId, text, authorName) {
   const u = auth.currentUser;
