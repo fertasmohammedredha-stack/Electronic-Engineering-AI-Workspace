@@ -657,7 +657,20 @@ function openChat(chatId, keepDom = false){
 // distinct code block cost its KaTeX / highlight.js work only once (the produced HTML is identical).
 const KATEX_CACHE = new Map(), HLJS_CACHE = new Map();
 function cacheSet(map, key, value, max){ if(map.size >= max) map.delete(map.keys().next().value); map.set(key, value); }
-function renderBotContent(el, text){
+// Index just after the JSON object that starts at the first "{" of s (string/escape aware), or -1 if it is not complete.
+function jsonObjectEnd(s){
+  const st = s.indexOf('{'); if(st < 0) return -1;
+  let depth = 0, inStr = false, esc = false;
+  for(let i = st; i < s.length; i++){
+    const c = s[i];
+    if(inStr){ if(esc) esc = false; else if(c === '\\') esc = true; else if(c === '"') inStr = false; continue; }
+    if(c === '"') inStr = true; else if(c === '{') depth++; else if(c === '}'){ depth--; if(depth === 0) return i + 1; }
+  }
+  return -1;
+}
+// final = the answer is complete (or stored): nothing is "still being written", so a simulation block whose closing fence is missing or
+// malformed must not swallow the explanation that follows it.
+function renderBotContent(el, text, final){
   const math = [];
   const stash = (tex, display) => { math.push({ tex, display }); return `@@MATH${math.length - 1}@@`; };
   let src = text || '';
@@ -668,7 +681,13 @@ function renderBotContent(el, text){
   // Interactive simulation blocks (~~~electrored-sim … ~~~): JSON that the simulator validates and draws.
   const sims = [];
   src = src.replace(/(^|\n)~~~electrored-sim[^\n]*\n([\s\S]*?)\n~~~[ \t]*(?=\n|$)/g, (m, lead, body) => { sims.push(body); return lead + '\n@@SIM' + (sims.length - 1) + '@@\n'; });
-  src = src.replace(/(^|\n)~~~electrored-sim[\s\S]*$/, '$1\n@@SIMWAIT@@\n');                // still being written
+  src = src.replace(/(^|\n)~~~electrored-sim[^\n]*\n?([\s\S]*)$/, (m, lead, rest) => {
+    if(!final) return lead + '\n@@SIMWAIT@@\n';                                            // still being written
+    const end = jsonObjectEnd(rest);
+    if(end < 0) return lead + '\n@@SIMBAD@@\n';                                            // the block itself was cut off: say so, keep the rest of the page
+    sims.push(rest.slice(0, end));
+    return lead + '\n@@SIM' + (sims.length - 1) + '@@\n\n' + rest.slice(end).replace(/^[ \t]*(?:~~~+|```)?[ \t]*\n?/, '');   // missing/odd closing fence: the text after the JSON is normal text
+  });
   src = src.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stash(m, true));            // $$ ... $$ (multi-line ok)
   src = src.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stash(m, true));            // \[ ... \]
   src = src.replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stash(m, false));           // \( ... \)
@@ -685,7 +704,8 @@ function renderBotContent(el, text){
   });
   html = html.replace(/<p>\s*(@@SIM(?:\d+|WAIT)@@)\s*<\/p>/g, '$1')
              .replace(/@@SIM(\d+)@@/g, '<span class="sim-slot" data-i="$1"></span>')
-             .replace(/@@SIMWAIT@@/g, '<span class="sim-slot" data-wait="1"></span>');
+             .replace(/@@SIMWAIT@@/g, '<span class="sim-slot" data-wait="1"></span>')
+      .replace(/@@SIMBAD@@/g, '<p class="muted">⚠️ ' + (getLang() === 'ar' ? 'لم تكتمل كتلة المحاكاة، فلا يمكن عرضها.' : 'The simulation block was incomplete, so it cannot be shown.') + '</p>');
   html = html.replace(/<p>\s*(@@FILE(?:\d+|WAIT)@@)\s*<\/p>/g, '$1')
              .replace(/@@FILE(\d+)@@/g, '<span class="file-slot" data-i="$1"></span>')
              .replace(/@@FILEWAIT@@/g, '<span class="file-slot" data-wait="1"></span>');
@@ -988,7 +1008,7 @@ function addBubble(role, text, scroll = true, attachment = null){
   const b = document.createElement('div');
   b.className = 'bubble ' + role;
   if(role === 'bot'){
-    renderBotContent(b, text);
+    renderBotContent(b, text, true);
   } else {
     if(attachment){
       if(attachment.kind === 'image' && attachment.dataUrl){
@@ -1528,6 +1548,7 @@ async function runTurn({ text, attachment, history, showUser, oldBot = null, onA
     if(stopRequested === 'discard' || (stopped && !full.trim())) throw Object.assign(new Error('stopped'), { stopped: true });
     const END_MARK = '\u2060\u2063\u2060', sawEnd = full.includes(END_MARK);
     full = full.split(END_MARK).join('');
+    if(/~~~electrored-sim/.test(full)) renderBotContent(botBubble, full, true);   // the answer is complete: settle any simulation block for good
     if(!full.trim()) throw userError(ar ? 'لم يصل رد من النموذج. حاول مرة ثانية.' : 'The model returned an empty reply. Please try again.');
 
     // The server reports "every provider failed" as plain text: show it, but don't save or remember it as an answer.
